@@ -4851,8 +4851,9 @@ const PREK_ST={nacrt:{lbl:'Nacrt',cls:'bdg bgy'},poslano:{lbl:'Čeka odobrenje',
   odobreno:{lbl:'Odobreno',cls:'bdg bgr'},odbijeno:{lbl:'Odbijeno',cls:'bdg brd'}};
 const PREK_VR={prek:{lbl:'Prekovremeni rad',kr:'prekovremeni',ev:'PREK'},sub:{lbl:'Rad subotom',kr:'subota',ev:'PREK'},
   ned:{lbl:'Rad nedjeljom',kr:'nedjelja',ev:'NEDB'},blag:{lbl:'Rad na blagdan / neradni dan',kr:'blagdan',ev:'NEDB'}};
-const PREK_RAZLOZI=['povećan obujam poslova','povećan obujam poslova te korištenje povoljnih vremenskih prilika','hitna intervencija (nevrijeme, kvar, havarija)',
+const PREK_RAZLOZI=['izvanredno povećanje opsega posla – ','hitnost dovršetka određenog posla – ','zamjena odsutnog radnika – ','povećan obujam poslova','povećan obujam poslova te korištenje povoljnih vremenskih prilika','hitna intervencija (nevrijeme, kvar, havarija)',
   'izvanredni događaj / viša sila','priprema i održavanje manifestacije','sezonski radovi','zamjena odsutnog radnika'];
+const PREK_TEMELJ='Na temelju članka 32. Pravilnika o radu Trgovačkog društva PARKOVI I NASADI d.o.o. (dalje u tekstu: Poslodavac), odnosno članka 32. Kolektivnog ugovora kod Poslodavca,';
 const PREK_MJ_GEN=['siječnja','veljače','ožujka','travnja','svibnja','lipnja','srpnja','kolovoza','rujna','listopada','studenoga','prosinca'];
 const PREK_DANI=['nedjelja','ponedjeljak','utorak','srijeda','četvrtak','petak','subota'];
 const PREK_GOD_MAX=180, PREK_TJ_MAX=10;   // Zakon o radu čl. 65: najviše 180 h godišnje, ukupno najviše 50 h tjedno
@@ -5063,7 +5064,8 @@ function renderPrekModal(){
     </div></div>
    <div class="fg" style="margin-top:8px"><label class="fl">Razlog (zbog čega se određuje) <span class="req">*</span></label>
     <input id="prek-razlog" list="prek-dl-raz" value="${hEsc(Z.razlog||'')}" placeholder="npr. povećan obujam poslova te korištenje povoljnih vremenskih prilika" oninput="prekCitaj()" ${dis}>
-    <datalist id="prek-dl-raz">${PREK_RAZLOZI.map(r=>`<option value="${hEsc(r)}">`).join('')}</datalist></div>
+    <datalist id="prek-dl-raz">${PREK_RAZLOZI.map(r=>`<option value="${hEsc(r)}">`).join('')}</datalist>
+    <div class="fh" style="margin-top:3px">Navedite <b>konkretan</b> razlog: izvanredno povećanje opsega posla (koji poslovi), hitnost dovršetka određenog posla (koji posao), zamjena odsutnog radnika (koji radnik) i sl.</div></div>
    <div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px;margin-top:4px"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:720px">
     <thead><tr style="background:var(--bg3);font-size:11px"><th style="padding:6px;width:26px">#</th><th style="padding:6px;width:130px">Datum</th><th style="padding:6px;width:80px">Dan</th>
      <th style="padding:6px;width:180px">Vrijeme od – do</th><th style="padding:6px;width:60px">Sati</th><th style="padding:6px">Vrsta rada</th><th style="width:22px"></th>${ured?'<th style="width:30px"></th>':''}</tr></thead>
@@ -5106,6 +5108,8 @@ async function spremiPrek(status){
   if(!Z.stavke.length){showToast('Upišite barem jedan dan','error');return;}
   if(status==='poslano'){
     if(!(Z.razlog||'').trim()){showToast('Upišite razlog','error');return;}
+    { const r=(Z.razlog||'').trim().replace(/[\s–-]+$/,''); const opci=PREK_RAZLOZI.some(x=>x.replace(/[\s–-]+$/,'')===r);
+      if((opci||r.length<25)&&!confirm('Razlog treba konkretizirati (npr. koji poslovi, koji posao ili koji odsutni radnik).\n\nIpak poslati direktoru?')) return; }
     const r=Z.stavke.findIndex(s=>!s.datum||!s.od||!s.do||!(s.sati>0)); if(r>=0){showToast(`Red ${r+1}: upišite datum i vrijeme od – do`,'error');return;}
     const W=prekUpozorenja(); const n=W.opce.length+W.red.reduce((a,x)=>a+(x?.length||0),0);
     if(n&&!confirm(`Zahtjev ima ${n} upozorenja (žuto označeno). Ipak poslati direktoru?`)) return;
@@ -5208,22 +5212,24 @@ async function ispisPrek(id){
   .ok{color:#245d24;font-weight:bold;font-size:10pt}.wm{position:fixed;top:42%;left:0;right:0;text-align:center;font-size:54pt;color:rgba(200,0,0,.12);transform:rotate(-14deg);font-weight:bold}</style></head><body>
   ${ok?'':`<div class="wm">${Z.status==='odbijeno'?'ODBIJENO':'NIJE ODOBRENO'}</div>`}
   <div class="gl"><b>${hEsc((tv?.naziv||'Parkovi i nasadi d.o.o.').toUpperCase().replace('D.O.O.','d.o.o.'))}</b><br>${hEsc((tv?.adresa||'').replace(/,\s*HR\s*$/,''))}${tv?.oib?`<br>OIB: ${hEsc(tv.oib)}`:''}</div>
-  <div class="dat">${uSplitu}, ${prekDatDugi(datIzr)}<br><span class="mala">Broj: ${prekBroj(Z)}</span></div>
+  <div class="dat">${uSplitu}, ${prekDatDugi(datIzr)} godine<br><span class="mala">Broj: ${prekBroj(Z)}</span></div>
   <h1>${prekNaslov(Z)}</h1>
-  <p>1. ${hEsc(tv?.prek_temelj||'Na temelju članka 65. Zakona o radu i članka 17. Pravilnika o radu Trgovačkog društva PARKOVI I NASADI d.o.o.')} određuje se ${['prek','sub','ned','blag'].filter(k=>st.some(s=>s.vrsta===k)).map(vr).join(' / ')} radniku:</p>
+  <p><b>1.</b> ${hEsc(tv?.prek_temelj||PREK_TEMELJ)} određuje se ${['prek','sub','ned','blag'].filter(k=>st.some(s=>s.vrsta===k)).map(vr).join(' / ')} radniku:</p>
   <div class="ime">${hEsc(((d.ime||'')+' '+(d.prez||'')).toUpperCase())}</div>
-  <p style="text-align:center;margin-top:-6px" class="mala">${hEsc([d.rm,jN(Z.jedinica_id)].filter(Boolean).join(', '))}</p>
-  <p>2. ${jedan?'Rad':'Rad'} iz točke 1. ovog zahtjeva određuje se zbog:</p><div class="raz">${hEsc(Z.razlog||'')}</div>
-  ${jedan?`<p>3. Rad iz točke 1. ovog zahtjeva određuje se dana ${prekDatDugi(s0.datum)} (${dan(s0)}) od ${(s0.od||'').replace(':','.')} do ${(s0.do||'').replace(':','.')} sati.</p><p class="mala">(${prekH(s0.sati)} h, ${vr(s0.vrsta)}, ${hEsc(jN(Z.jedinica_id))})</p>`
-   :`<p>3. Rad iz točke 1. ovog zahtjeva određuje se kako slijedi:</p><table><thead><tr><th>Datum</th><th>Dan</th><th>Od – do</th><th>Sati</th><th>Vrsta rada</th></tr></thead>
+  <p style="text-align:center;margin-top:-6px">zaposlenom na radnom mjestu: <b>${d.rm?hEsc(d.rm):'_______________________________'}</b>${jN(Z.jedinica_id)!=='-'?` <span class="mala">(${hEsc(jN(Z.jedinica_id))})</span>`:''}.</p>
+  <p><b>2.</b> ${['prek','sub','ned','blag'].filter(k=>st.some(s=>s.vrsta===k)).map(vr).join(' / ').replace(/^./,c=>c.toUpperCase())} iz točke 1. ovog zahtjeva određuje se zbog:</p><div class="raz">${hEsc(Z.razlog||'')}</div>
+  ${jedan?`<p><b>3.</b> ${vr(s0.vrsta).replace(/^./,c=>c.toUpperCase())} iz točke 1. ovog zahtjeva određuje se dana ${prekDatDugi(s0.datum)} (${dan(s0)}) od ${(s0.od||'').replace(':','.')} do ${(s0.do||'').replace(':','.')} sati.</p><p class="mala">(${prekH(s0.sati)} h, ${vr(s0.vrsta)}, ${hEsc(jN(Z.jedinica_id))})</p>`
+   :`<p><b>3.</b> Rad iz točke 1. ovog zahtjeva određuje se kako slijedi:</p><table><thead><tr><th>Datum</th><th>Dan</th><th>Od – do</th><th>Sati</th><th>Vrsta rada</th></tr></thead>
     <tbody>${st.map(s=>`<tr><td class="c">${prekDatHr(s.datum)}</td><td>${dan(s)}</td><td class="c">${(s.od||'').replace(':','.')} – ${(s.do||'').replace(':','.')}</td><td class="r">${prekH(s.sati)}</td><td>${vr(s.vrsta)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td colspan="3" style="text-align:right;font-weight:bold">Ukupno</td><td class="r" style="font-weight:bold">${prekH(Z.ukupno_sati)}</td><td></td></tr></tfoot></table>`}
-  ${Z.napomena?`<p>4. Napomena: ${hEsc(Z.napomena)}</p>`:''}
+  ${Z.napomena?`<p><b>4.</b> Napomena: ${hEsc(Z.napomena)}</p>`:''}
   <div class="nap">${Z.usmeni?'Rad je naložen usmeno zbog prijeke potrebe; ovim se zahtjevom usmeni nalog pisano potvrđuje (čl. 65. st. 3. Zakona o radu). ':''}Pisani zahtjev uručuje se radniku prije početka rada, a ako je rad naložen usmeno zbog prijeke potrebe, pisano se potvrđuje najkasnije u roku od 7 dana. Ukupno trajanje rada ne smije biti duže od 50 sati tjedno, a prekovremeni rad ne duže od 180 sati godišnje. Rad se evidentira u evidenciji radnog vremena i obračunava sukladno zakonu, Pravilniku o radu i ugovoru o radu.</div>
   <div class="pot">
-   <div>Potvrda o primitku (radnik):<br><span style="font-size:10pt">Datum primitka: ${Z.uruceno_datum?prekDatHr(Z.uruceno_datum):'____________'}</span><div class="crta">Potpis radnika</div></div>
-   <div style="text-align:right">Za poslodavca:${ok?`<div class="ok">ODOBRENO ${fmtDT(Z.odobreno_at)}</div>`:''}<div class="crta">Direktor: <b>${hEsc(ok?(Z.odobrio_ime||''):(tv?.odgovorna_osoba||''))}</b></div></div>
+   <div>Neposredni rukovoditelj:<div class="crta"><b>${hEsc(Z.izradio_ime||'')}</b> – potpis</div></div>
+   <div style="text-align:right">Direktor:<div class="crta"><b>${hEsc(ok?(Z.odobrio_ime||''):(tv?.odgovorna_osoba||''))}</b> – potpis</div>${ok?`<div class="ok">ODOBRENO ${fmtDT(Z.odobreno_at)}</div>`:''}</div>
   </div>
+  <p style="margin-top:28px">Radnik <b>${hEsc(((d.ime||'')+' '+(d.prez||'')).toUpperCase())}</b> svojim potpisom potvrđuje primitak ovog zahtjeva dana ${Z.uruceno_datum?'<b>'+prekDatDugi(Z.uruceno_datum)+'</b>':'____________________.'}</p>
+  <div style="display:flex;justify-content:flex-end"><div style="width:42%"><div class="crta" style="text-align:center">potpis radnika</div></div></div>
   <p class="mala" style="margin-top:16px">Zahtjev sastavio: ${hEsc(Z.izradio_ime||'')}${Z.poslano_at?' · '+fmtDT(Z.poslano_at):''}${ok?' · odobreno elektronički u aplikaciji Evidencija':''}</p>
   </body></html>`);
 }
