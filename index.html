@@ -416,7 +416,7 @@ select{cursor:pointer}
         <div class="ni" onclick="sP('postavke-tvrtke')" id="nav-postavke-tvrtke"><i class="ti ti-building"></i> Postavke tvrtke</div>
         <div class="ni" onclick="sP('izvjestaj')" id="nav-izvjestaj"><i class="ti ti-chart-bar"></i> Godisnji izvjestaj</div>
         <div class="ni" onclick="sP('audit')" id="nav-audit"><i class="ti ti-history"></i> Dnevnik promjena</div>
-        <div class="ni" onclick="sP('uvoz')" id="nav-uvoz"><i class="ti ti-file-import"></i> Uvoz evidencije</div>
+        <div class="ni" onclick="sP('uvoz')" id="nav-uvoz"><i class="ti ti-file-import"></i> Uvoz i kopije</div>
       </div>
     </div>
     <div class="mn">
@@ -665,11 +665,21 @@ select{cursor:pointer}
       </div>
 
       <div class="page" id="page-uvoz">
-        <div class="ph"><div><div class="pt">Uvoz evidencije</div><div class="ps">Uvoz radnih sati iz pripremljene datoteke (.json) – npr. iz Excel tablica „Radni sati 2026”</div></div></div>
+        <div class="ph"><div><div class="pt">Uvoz i sigurnosne kopije</div><div class="ps">Uvoz radnih sati iz Excel tablica „Radni sati” · dnevne sigurnosne kopije baze</div></div></div>
         <div class="card" style="padding:1rem 1.1rem">
-          <div class="al ali" style="margin-bottom:.8rem"><i class="ti ti-info-circle"></i> Odaberite datoteku koju je pripremio Claude. Ništa se ne sprema dok ne kliknete „Uvezi”. Mjeseci koji u aplikaciji već imaju upisane sate preskaču se, osim ako ne označite „Prepiši”.</div>
-          <input type="file" id="uvoz-file" accept=".json,application/json" onchange="uvozUcitaj(this.files[0])">
+          <div class="al ali" style="margin-bottom:.8rem"><i class="ti ti-info-circle"></i> <div><b>Excel tablice „Radni sati”</b>: odaberite odjednom sve .xlsx datoteke (Ctrl+A u mapi). Aplikacija ih samo čita – tablice se ne mijenjaju. Označeni mjeseci se uvoze i <b>zamjenjuju</b> ono što je od prije uvezeno za te djelatnike.<br>Može i pripremljena .json datoteka. Ništa se ne sprema dok ne kliknete „Uvezi”.</div></div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <label class="fl" style="margin:0">Godina tablica</label><select id="uvoz-god" style="width:90px"></select>
+            <input type="file" id="uvoz-file" multiple accept=".json,application/json,.xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="uvozDatoteke(this.files)">
+          </div>
           <div id="uvoz-pregled" style="margin-top:1rem"></div>
+        </div>
+        <div class="card" style="padding:1rem 1.1rem;margin-top:1rem">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:.6rem">
+            <div style="font-weight:700"><i class="ti ti-database-export"></i> Sigurnosne kopije baze</div>
+            <button class="btn bs bxs" onclick="backupSada()"><i class="ti ti-device-floppy"></i> Napravi kopiju sada</button></div>
+          <div style="font-size:12px;color:var(--text3);margin-bottom:.6rem">Svaku večer automatski (oko 23 h): čuvaju se zadnje 3 dnevne kopije i kopija sa zadnjeg dana svakog mjeseca (24 mjeseca). Kopiju možete preuzeti i spremiti na Google disk.</div>
+          <div id="backup-popis"></div>
         </div>
       </div>
 
@@ -1651,7 +1661,7 @@ function sP(n){
   document.querySelectorAll(".ni").forEach(x=>x.classList.remove("active"));
   document.getElementById("page-"+(n==='rekapitulacija'?'stimulacije':n))?.classList.add("active");
   document.getElementById("nav-"+n)?.classList.add("active");
-  ({dashboard:rDash,unos:setupUnos,pregled:setupPre,djelatnici:setupDjel,raspored:setupRasp,bodovi:setupBodoviStr,org:rOrg,vrste:rVrste,korisnici:rKor,izvjestaj:setupIzv,ispis:setupIspis,bolovanje:setupBolovanje,audit:setupAudit,stimulacije:()=>otvoriStimMod('unos'),rekapitulacija:()=>otvoriStimMod('rekap'),dodaci:setupDodaci,prijedlozi:setupPrijedlozi,loko:setupLoko,prek:setupPrek,prijevoz:setupPrijevoz,upute:setupUpute,obracun:setupObracun,'postavke-tvrtke':setupPostavkeTvrtke})[n]?.();
+  ({dashboard:rDash,uvoz:setupUvoz,unos:setupUnos,pregled:setupPre,djelatnici:setupDjel,raspored:setupRasp,bodovi:setupBodoviStr,org:rOrg,vrste:rVrste,korisnici:rKor,izvjestaj:setupIzv,ispis:setupIspis,bolovanje:setupBolovanje,audit:setupAudit,stimulacije:()=>otvoriStimMod('unos'),rekapitulacija:()=>otvoriStimMod('rekap'),dodaci:setupDodaci,prijedlozi:setupPrijedlozi,loko:setupLoko,prek:setupPrek,prijevoz:setupPrijevoz,upute:setupUpute,obracun:setupObracun,'postavke-tvrtke':setupPostavkeTvrtke})[n]?.();
 }
 
 function vJ(){
@@ -5995,7 +6005,13 @@ const UPUTE=[
  {k:'postavke-tvrtke',t:'Postavke tvrtke',ic:'ti-building',h:`<p>Naziv, adresa, OIB i ostali podaci tvrtke koji se ispisuju na obrascima.</p>`},
  {k:'izvjestaj',t:'Godišnji izvještaj',ic:'ti-chart-bar',h:`<p>Zbirni prikaz svih sati po djelatnicima za godinu.</p>`},
  {k:'audit',t:'Dnevnik promjena',ic:'ti-history',h:`<p>Tko je, kada i što unio ili promijenio – po danima i djelatnicima.</p>`},
- {k:'uvoz',t:'Uvoz evidencije',ic:'ti-file-import',h:`<p>Uvoz radnih sati iz pripremljene datoteke (.json). Odaberite datoteku, pregledajte što će se uvesti (po mjesecima, sukobi s već unesenim) i kliknite <b>Uvezi</b>. Postojeće zapise možete preskočiti ili zamijeniti.</p>`},
+ {k:'uvoz',t:'Uvoz i sigurnosne kopije',ic:'ti-file-import',h:`<p><b>Uvoz iz Excel tablica „Radni sati”</b> (samo administrator):</p>
+  <ol><li>Na Google disku otvorite mapu „Radni sati 2026” i preuzmite je (desni klik → Preuzmi; dobije se .zip – raspakirajte ga). Ako imate Google Drive za računalo, tablice možete odabrati izravno s diska G:.</li>
+  <li>Ovdje odaberite godinu i kliknite „Odaberi datoteke” – označite sve .xlsx tablice odjednom (Ctrl+A).</li>
+  <li>Aplikacija ih pročita (tablice se ne mijenjaju) i pokaže po mjesecima koliko djelatnika i sati ima. Označen je tekući i prošli mjesec i „Prepiši”.</li>
+  <li>Kliknite „Uvezi”. Uvoz se može ponavljati svaki dan – svaki put zamijeni prethodno uvezene podatke za označene mjesece.</li></ol>
+  <p>Ako je djelatnik upisan u dvije tablice, isti dan se uzima iz tablice u kojoj ima više dana (popis je ispod tablice). Imena koja aplikacija ne prepozna su ispisana crveno – njihovi sati se ne uvoze.</p>
+  <p><b>Sigurnosne kopije</b>: baza se kopira svaku večer oko 23 h. Čuvaju se zadnje 3 dnevne kopije i kopija sa zadnjeg dana svakog mjeseca (24 mjeseca). „Napravi kopiju sada” radi dodatnu ručnu kopiju (čuvaju se zadnje 3). „Preuzmi” sprema kopiju kao datoteku koju možete staviti na Google disk. Za povrat podataka iz kopije javite se Claudeu.</p>`},
 ];
 function uputeVidljive(){
   return UPUTE.filter(u=>{ if(u.k==='_opce') return true; const n=document.getElementById('nav-'+u.k); return n&&n.style.display!=='none'&&n.offsetParent!==null; });
@@ -7356,37 +7372,158 @@ async function spremiDodatke(){
   obracunajDodatak(R.vrsta);
 }
 
-// ── Uvoz evidencije iz pripremljene JSON datoteke ─────────────
+// ── Uvoz evidencije: Excel tablice „Radni sati” (čitaju se u pregledniku) ili pripremljena JSON datoteka ─────────────
 window._uvoz=null;
+const UVOZ_ALIAS={"FINANCIJE||ANTUNOVIĆ MARIJANA":"1044","FINANCIJE||BALIĆ NIVESKA":"1066","FINANCIJE||BARTULOVIĆ GABRIELA":"2525","FINANCIJE||BITANGA DAVID":"2527","FINANCIJE||ČATIPOVIĆ VEDRANA":"1060","FINANCIJE||KERUM JOSIP":"1055","FINANCIJE||LOVRIĆ MANUELA":"2211","FINANCIJE||LJILJA SILVIA":"1057","FINANCIJE||MARDEŠIĆ MERI":"2464","FINANCIJE||PARČINA BULJUBAŠIĆ MARIJA":"1061","FINANCIJE||ČORIĆ LUKRICA":"2650","KOMUNALNIH POSLOVA||BAJIĆ HRVOJE":"4068","KOMUNALNIH POSLOVA||BILELA IVAN":"2505","KOMUNALNIH POSLOVA||BITUNJAC ZLATKO":"2609","KOMUNALNIH POSLOVA||ČALUŠIĆ DINKO":"5173","KOMUNALNIH POSLOVA||JERKOVIĆ SRĐAN":"4034","KOMUNALNIH POSLOVA||KOLIĆ HRVOJE":"1049","KOMUNALNIH POSLOVA||LEŠIĆ VLADIMIR":"2423","KOMUNALNIH POSLOVA||MATEŠAN MARIO":"2608","KOMUNALNIH POSLOVA||MILANOVIĆ LEO":"2578","KOMUNALNIH POSLOVA||TIN TOLO":"2651","RASVJETA||BANDIĆ DAVOR":"2584","RASVJETA||BARIĆ KREŠIMIR":"2588","RASVJETA||KAROGLAN MARIN":"2589","RASVJETA||LISICA DARKO":"2632","RASVJETA||MANOJLOVIĆ ZORAN":"2585","RASVJETA||NEGOTIĆ ANDREJAS":"2586","RASVJETA||ŠUSTIĆ ANTE":"2583","RASVJETA||TOMISLAV MASLOV":"2640","RASVJETA||TUDOR NIKICA":"2587","RASVJETA||VEIĆ JOSIP":"2590","RASVJETA||VIĐAK MARKO":"2582","RASVJETA||JOSIP ELEZ":"2643","RASVJETA||PERIĆ DARIJO":"2644","RASVJETA||ELEZ JOSIP":"2643","OBP||BALIĆ MERICA":"2506","OBP||BAŠIĆ ŽELJANA":"2406","OBP||BULIĆ MERI":"4074","OBP||ĆURKOVIĆ MATKO":"2420","OBP||DOMAZET TAJANA":"2448","OBP||JERKOVIĆ MARIN":"2399","OBP||MUSLIN ANDREA":"2571","OBP||ŠKROBICA MARIO":"4055","OBP||TRUMBIĆ FRANE":"5171","OBP||VIDAČKOVIĆ ILON":"4013","OBP||BOŽIĆ MARIJA":"2473","PRAVNA||KLARIĆ-KUKUZ MAJA":"1052","PRAVNA||KOS ANA":"2634","PRAVNA||MANDALINIĆ SENKA":"2555","PRAVNA||MIHANOVIĆ MARIN":"1051","PRAVNA||NAZLIĆ GORDANA":"2603","PRAVNA||ŠODA-COTIĆ INES":"2521","PRAVNA||ZEČIĆ ŽELJKA":"2548","PROJEKTNI||DUJMOVIĆ VIDA":"4078","PROJEKTNI||MARUŠIĆ SANDRA":"2215","PROJEKTNI||MILETIĆ ANTONIA":"2468","SEKCIJA 1||BANOVAC JELA":"2412","SEKCIJA 1||BERAĆ MARIJANA":"2597","SEKCIJA 1||BOROZAN JURICA":"2465","SEKCIJA 1||BOŽIĆ MARIJA":"2473","SEKCIJA 1||JERKOVIĆ FILIP":"2601","SEKCIJA 1||JURAS TOMISLAV":"2616","SEKCIJA 1||KARAMAN MARIN":"2474","SEKCIJA 1||KORHAMER MARIO":"2472","SEKCIJA 1||MATKOVIĆ ANTE":"2495","SEKCIJA 1||PANDŽIĆ MARIO":"2637","SEKCIJA 1||RAPTAVI TOMO":"2208","SEKCIJA 1||ROGOŠIĆ SILVANA":"2407","SEKCIJA 1||SERTIĆ SONJA":"2053","SEKCIJA 1||ŠIMIČIĆ IVAN":"2456","SEKCIJA 1||ŠOŠIĆ DIJANA":"2475","SEKCIJA 1||DELIĆ MARIJANA":"2501","SEKCIJA 1||GALIĆ ANITA":"2498","SEKCIJA 1||LEMO IVAN":"2647","SEKCIJA 1||TOMIĆ ANTONIO":"2648","SEKCIJA 1||BONOMI DUJE":"2658","SEKCIJA 2||DELIĆ MARIJANA":"2501","SEKCIJA 2||GALIĆ ANITA":"2498","SEKCIJA 2||HAJDUKOVIĆ SEBASTIAN":"2449","SEKCIJA 2||IVANČIĆ IVANA":"2568","SEKCIJA 2||IVČEVIĆ ROSANKA":"2200","SEKCIJA 2||KALINIĆ ANDRIJA":"2622","SEKCIJA 2||KNEŽEVIĆ ZDRAVKO":"2151","SEKCIJA 2||KOVAČIĆ MARKO":"2516","SEKCIJA 2||LEDIĆ NEVENKA":"2311","SEKCIJA 2||MARGIĆ ANE":"2384","SEKCIJA 2||MILAKOVIĆ IVICA":"2065","SEKCIJA 2||PILIĆ JELENA":"2611","SEKCIJA 2||PRNJAK GORAN":"2458","SEKCIJA 2||ROGULJ ANTE":"2260","SEKCIJA 2||STANKOVIĆ MIA":"2483","SEKCIJA 2||ŠOŠIĆ FILIP":"2476","SEKCIJA 2||ŠPANIĆ IVANA":"2581","SEKCIJA 2||ŠUSTIĆ GORAN":"2278","SEKCIJA 2||VRŽINA MLADEN":"2161","SEKCIJA 2||BARBARA ĐOLO":"2642","SEKCIJA 2||DŽAJA ZORANA":"2180","SEKCIJA 2||BIKIĆ ZDENKA":"2310","SEKCIJA 2||MIHANOVIĆ NENAD":"2431","SEKCIJA 2||ĐOLO BARBARA":"2642","SEKCIJA 2||JERKOVIĆ MARIN":"2307","SEKCIJA 2||ČUREPA ANTONIJA":"2491","SEKCIJA 2||DRAŽIĆ MARKO":"2169","SEKCIJA 2||ANA KALINIĆ":"2646","SEKCIJA 2||RADIĆ EUGEN":"2649","SEKCIJA 2||IVAN NAKIĆ ALFIREVIĆ":"2652","SEKCIJA 2||TOMISLAV POLJAK":"2653","SEKCIJA 3||BAKIĆ ANTONIJA":"2492","SEKCIJA 3||BAZINA MLADENKO":"2074","SEKCIJA 3||BEGONJA KRISTIJAN":"2636","SEKCIJA 3||BIKIĆ ZDENKA":"2310","SEKCIJA 3||CIVADELIĆ PETAR":"2625","SEKCIJA 3||ČAČIĆ TOMISLAV":"2402","SEKCIJA 3||ČULE ANITA":"2451","SEKCIJA 3||ČUREPA ANTONIJA":"2491","SEKCIJA 3||DOMAZET ANTONIO":"2593","SEKCIJA 3||DRAŽIĆ MARKO":"2169","SEKCIJA 3||DŽAJA ZORA":"2180","SEKCIJA 3||ĐOLO BARBARA":"2642","SEKCIJA 3||JERKOVIĆ MARIN":"2307","SEKCIJA 3||KOVAČIĆ MARKO":"2516","SEKCIJA 3||MIHANOVIĆ NENAD":"2431","SEKCIJA 3||ROMAC ANTE":"2413","SEKCIJA 3||ROMAC MARIJANA":"2565","SEKCIJA 3||ŠAJTOVIĆ IGOR":"2410","SEKCIJA 3||ŠUSTIĆ NEDILJKO":"2156","SEKCIJA 3||VRŽINA MARKO":"2481","SEKCIJA 3||ŽULJEVIĆ IRENA":"2497","SEKCIJA 3||BILOBRK ŽELJKO":"2164","SEKCIJA 3||ROGULJ ANTE":"2260","SEKCIJA 3||IVANČIĆ IVANA":"2568","SEKCIJA 3||ŠOŠIĆ FILIP":"2476","SEKCIJA 3||IVANA ŠPANIĆ":"2581","SEKCIJA 3||PILIĆ JELENA":"2611","SEKCIJA 3||ŠPANIĆ IVANA":"2581","SEKCIJA 3||MARIJO PANDŽIĆ":"2637","SEKCIJA 4||BABIĆ GABRIELA":"2627","SEKCIJA 4||BLAŽEVIĆ PETAR":"2595","SEKCIJA 4||BOSNIĆ JASMINA":"2422","SEKCIJA 4||BRADARIĆ MIRKO":"2239","SEKCIJA 4||ČARIĆ DAMIR":"2337","SEKCIJA 4||DRAŽIĆ GRGO":"2170","SEKCIJA 4||DUVNJAK DRAŽEN":"2425","SEKCIJA 4||DUVNJAK IVAN":"2560","SEKCIJA 4||FRANIĆ HRVOJE":"2453","SEKCIJA 4||GLAVAŠ MATILDA":"2437","SEKCIJA 4||GORETA ANA":"2419","SEKCIJA 4||JURČEC ROBERT":"2290","SEKCIJA 4||HAJDER MARIJANA":"2641","SEKCIJA 4||MATIJAŠ BOŽENA":"2520","SEKCIJA 4||MUSTAPIĆ TOMISLAV":"2488","SEKCIJA 4||PERKOV SILVIO":"2562","SEKCIJA 4||STEPANOVIĆ ŽIVKO":"5091","SEKCIJA 4||ŠARIĆ NIKŠA":"2295","SEKCIJA 4||ŠERIĆ ANTE":"2113","SEKCIJA 4||TOPIĆ IVICA":"2219","SEKCIJA 4||TRUMBIĆ SOFIJA":"2599","SEKCIJA 4||ŽULJEVIĆ JAKOV":"5174","SEKCIJA 4||ŽULJEVIĆ IRENA":"2497","SEKCIJA 4||LEMO IVAN":"2647","SEKCIJA 4||ANAMARIJA VELIĆ":"2654","SEKCIJA 4||GASHI DRIN":"2655","SEKCIJA 5||ANČIĆ BRANIMIR":"2515","SEKCIJA 5||BOROZAN JOSIP":"2606","SEKCIJA 5||ČUBRETOVIĆ IVAN":"2517","SEKCIJA 5||ČULIĆ ANITA":"2617","SEKCIJA 5||DOMAZET DUJE":"2618","SEKCIJA 5||GORETA DARIO":"2598","SEKCIJA 5||IKANOVIĆ JASMIN":"2185","SEKCIJA 5||IVANČEVIĆ HRVOJE":"2607","SEKCIJA 5||JERČIĆ BARBARA":"2567","SEKCIJA 5||JURIĆ MARIJANA":"2510","SEKCIJA 5||LELANOVIĆ MARIJA":"2614","SEKCIJA 5||MATEŠIĆ DIVNA":"2286","SEKCIJA 5||MIKELIĆ SILVIJA":"2052","SEKCIJA 5||PARLOV ANTONIO":"2457","SEKCIJA 5||PILIĆ JOZO":"2493","SEKCIJA 5||POLIĆ SLAĐANA":"2277","SEKCIJA 5||PONOŠ IVICA":"2452","SEKCIJA 5||RAKUŠIĆ IVAN":"2470","SEKCIJA 5||ROJNICA IVAN":"2574","SEKCIJA 5||ŠILIĆ MIRO":"2559","SEKCIJA 5||ŠUŠNJARA LUKA":"2271","SEKCIJA 5||TERZIĆ MONIKA":"2504","SEKCIJA 5||VEIĆ LIDIJA":"2387","SEKCIJA 5||VRŽINA IVANA":"2638","SEKCIJA 5||MUSTAPIĆ MIHAEL MARIJA":"2656","SEKCIJA 6||ALDUK TEO":"2136","SEKCIJA 6||ALJINOVIĆ GERVAZIJ":"2327","SEKCIJA 6||BARIĆ BOŽO":"2594","SEKCIJA 6||BENAK MATISLAV":"2639","SEKCIJA 6||DRAŽIĆ IRINA":"2499","SEKCIJA 6||FABIJANIĆ SRĐAN":"2296","SEKCIJA 6||GAĆE ŽELJKO":"2192","SEKCIJA 6||IVANA MASSACCESI":"2615","SEKCIJA 6||IVANČIĆ NINO":"2503","SEKCIJA 6||IVČEVIĆ INES":"2477","SEKCIJA 6||JERKOVIĆ ANTE":"2275","SEKCIJA 6||KOVAČEVIĆ JELENKO":"2626","SEKCIJA 6||MADŽAR NIKOLINA":"2509","SEKCIJA 6||NIKOLIĆ PERO":"2288","SEKCIJA 6||PAVIĆ JOZO":"2416","SEKCIJA 6||PETRIČEVIĆ BRANKA":"2421","SEKCIJA 6||PILIĆ MARIJO":"2580","SEKCIJA 6||ŠKOKO MARA":"2514","SEKCIJA 6||TENŽERA IVAN":"2573","SEKCIJA 6||UKIĆ FRANE":"2305","SEKCIJA 6||VIJAČKIĆ OLIVER":"2512","SEKCIJA 6||VLAŠIĆ IVO":"2133","SEKCIJA 6||VUKO MLADENKA":"2284","SEKCIJA 6||ZEČIĆ DRAGANA":"2613","SEKCIJA 6||IVAN ĆURLIN":"2659","TEHNIČKA||ALFIREVIĆ DAMIR":"5170","TEHNIČKA||BOŽIĆ-JURAS ANTE":"2174","TEHNIČKA||BUZOV MLADEN":"2633","TEHNIČKA||ČULIĆ MARKO":"2438","TEHNIČKA||GAŠPAR DARIO":"2605","TEHNIČKA||JERKOVIĆ DUJE":"2511","TEHNIČKA||JOVIĆ ZLATAN":"5172","TEHNIČKA||KESIĆ IVICA":"2218","TEHNIČKA||MADŽAR HRVOJE":"2400","TEHNIČKA||NIKOLIĆ KREŠIMIR":"2507","TEHNIČKA||RAJČIĆ TOMISLAV":"5058","TEHNIČKA||ŠILOVIĆ JOSIP":"2563","TEHNIČKA||ŠKOKIĆ JURE":"2155","TEHNIČKA||ŠKOKO SINIŠA":"2212","TEHNIČKA||IVAN TENŽERA":"2573","TEHNIČKA||VICKOVIĆ ANTE":"2657","TRŽNICE (7 H)||ANČIĆ ZVONIMIR":"2623","TRŽNICE (7 H)||BANIĆ NEVEN":"2524","TRŽNICE (7 H)||BENZON MLADEN":"2526","TRŽNICE (7 H)||BRČIĆ DENIS":"2554","TRŽNICE (7 H)||DRAGUN IVAN":"2433","TRŽNICE (7 H)||ĐELALIJA IVICA":"2202","TRŽNICE (7 H)||GOLEŠ TINA":"2551","TRŽNICE (7 H)||GUSIĆ IVAN":"2579","TRŽNICE (7 H)||JOVIĆ MARIN":"2485","TRŽNICE (7 H)||JURIĆ ANTE":"2533","TRŽNICE (7 H)||JURIĆ NIKOLA":"2602","TRŽNICE (7 H)||LIPAR GORAN":"2592","TRŽNICE (7 H)||MADŽAR DRAGAN":"2629","TRŽNICE (7 H)||MARINIĆ DARKO":"2536","TRŽNICE (7 H)||MATEŠIĆ MLADEN":"2576","TRŽNICE (7 H)||MILANOVIĆ SLAVKA":"2426","TRŽNICE (7 H)||MLADIN IVANKA":"2610","TRŽNICE (7 H)||MUSINOV BORIS":"2538","TRŽNICE (7 H)||PEPUR IVAN":"2539","TRŽNICE (7 H)||RAJČIĆ DOMAGOJ":"2540","TRŽNICE (7 H)||STEPANOVIĆ SAŠA":"2513","TRŽNICE (7 H)||SVALINA TOMISLAV":"2619","TRŽNICE (7 H)||ŠĆURLA MATE":"2570","TRŽNICE (7 H)||ŠIMUNOVIĆ ANTE":"2544","TRŽNICE (7 H)||UVODIĆ JURE":"2546","TRŽNICE (7 H)||VUŠKOVIĆ VINKO":"2630","TRŽNICE (7 H)||ANITA JENJIĆ":"2645","TRŽNICE (8 H)||GRBEŠA HRVOJE":"2531","TRŽNICE (8 H)||KAROGLAN TVRTKO":"2534","TRŽNICE (8 H)||SINGOLO VESNA":"2547","URED DIREKTORA||BARAC ZORAN":"1042","URED DIREKTORA||DUMANIĆ SLAVEN":"1048","URED DIREKTORA||GAŠPAREVIĆ SINIŠA":"1065","URED DIREKTORA||JANBAY DUŠKA":"1058","URED DIREKTORA||JUKIĆ NINA":"1063","URED DIREKTORA||KOVAČEVIĆ ANTONIJA":"2604","URED DIREKTORA||LUKAČ ŽELJKA":"1040","URED DIREKTORA||MAŠKOVIĆ IVO":"2508","URED DIREKTORA||MATIĆ DORITA":"1056","URED DIREKTORA||MATOŠIĆ LAURA":"4079","URED DIREKTORA||MIHANOVIĆ LUCIANA":"4077","URED DIREKTORA||OMRČEN PETRA":"1059","URED DIREKTORA||PARČINA BULJUBAŠIĆ MARIJA":"1061","URED DIREKTORA||PELIVAN ROBERT":"1015","URED DIREKTORA||RAMLJAK LADA":"4004","URED DIREKTORA||MAJA SMRKE":"1067","URED DIREKTORA||Z0RAN BARAC":"1042","VODE||ČULIĆ MATE":"2454","VODE||TRZIN DEJAN":"2569","VODE||VRVILO IVICA":"2304","ZELENILO||BILIĆ PERA":"2163","ZELENILO||NEZMEŠKAL NATAŠA":"2306","ZELENILO||PERIĆ TONČI":"2187","ZELENILO||TAHIRBEGOVIĆ GORDAN":"2205"};   // jedinica u Excelu || ime u Excelu → šifra (ručno spareno 27.11.2026.)
+const UVOZ_KODOVI=['RAD','NOC','PREK','NEDB','ZAST','BLAG','SLP','PRDO','DODM','TODM','GO','BO','PD','OC','NS','NI','NZR','NR','VJO','STR','LCK']; // stupci F… u Excelu (TER = službeni put → SLP)
+function setupUvoz(){
+  const s=document.getElementById('uvoz-god'); if(s&&!s.options.length){ const t=new Date(), g=t.getMonth()===0?t.getFullYear()-1:t.getFullYear();
+    s.innerHTML=[g-1,g,g+1].map(y=>`<option value="${y}"${y===g?' selected':''}>${y}</option>`).join(''); }
+  rBackupKartica();
+}
+async function rBackupKartica(){
+  const el=document.getElementById('backup-popis'); if(!el) return;
+  if(!isLive()){ el.innerHTML='<div class="fh">Dostupno samo uz bazu.</div>'; return; }
+  const {data,error}=await SB.rpc('backup_popis');
+  if(error){ el.innerHTML=`<div class="al ald">${hEsc(error.message)}</div>`; return; }
+  const VR={dnevni:'Dnevna',mjesecni:'Kraj mjeseca',rucni:'Ručna'};
+  el.innerHTML=(data||[]).length?`<div class="tw"><table><thead><tr><th>Napravljeno</th><th>Vrsta</th><th style="text-align:right">Zapisa</th><th style="text-align:right">Veličina</th><th>Tko</th><th></th></tr></thead><tbody>
+    ${data.map(b=>`<tr><td>${fmtDT(b.napravljeno)}</td><td>${VR[b.vrsta]||b.vrsta}</td><td style="text-align:right">${(b.broj_redaka||0).toLocaleString('hr-HR')}</td><td style="text-align:right">${(b.velicina_kb/1024).toLocaleString('hr-HR',{maximumFractionDigits:1})} MB</td><td>${hEsc(b.napravio||'')}</td>
+      <td><button class="btn bs bxs" onclick="backupPreuzmi(${b.id},'${b.datum}','${b.vrsta}')"><i class="ti ti-download"></i> Preuzmi</button></td></tr>`).join('')}</tbody></table></div>`
+    :'<div class="fh">Još nema kopija – prva nastaje večeras.</div>';
+}
+async function backupSada(){
+  if(!confirm('Napraviti sigurnosnu kopiju cijele baze sada?')) return;
+  showToast('Radim kopiju…','info');
+  const {error}=await SB.rpc('backup_sada'); if(error){ showToast('Greška: '+error.message,'error'); return; }
+  showToast('✅ Kopija napravljena','success'); rBackupKartica();
+}
+async function backupPreuzmi(id,datum,vrsta){
+  showToast('Preuzimam kopiju…','info');
+  const {data,error}=await SB.rpc('backup_preuzmi',{p_id:id}); if(error||!data){ showToast('Greška: '+(error?.message||'nema podataka'),'error'); return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download=`evidencija_backup_${datum}_${vrsta}.json`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+function uvozNorm(s){ return String(s||'').toUpperCase().replace(/\s+/g,' ').trim(); }
+function uvozVrijeme(v){
+  if(typeof v==='number'&&v>=0&&v<1){ const m=Math.round(v*1440); return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
+  if(v instanceof Date) return String(v.getHours()).padStart(2,'0')+':'+String(v.getMinutes()).padStart(2,'0');
+  if(typeof v==='string'&&/^\d{1,2}:\d{2}/.test(v.trim())) return v.trim().slice(0,5).padStart(5,'0');
+  return '';
+}
+// pročitaj jednu Excel tablicu → {jed, data:{IME:{mj:[rows]}}, pokvareno:[]}
+function uvozCitajExcel(buf,naziv){
+  const wb=XLSX.read(buf,{type:'array',sheets:['UNOS PODATAKA',...MJ_NOM]});
+  const cel=(ws,r,c)=>{ const x=ws[XLSX.utils.encode_cell({r,c})]; return x?x.v:null; };
+  let jed=null; const u=wb.Sheets['UNOS PODATAKA'];
+  if(u) for(let r=0;r<6;r++){ const a=cel(u,r,6), b=cel(u,r,4); if(a&&typeof a==='string'&&b) jed=a; }
+  const data={}, pokvareno=[];
+  MJ_NOM.forEach((mn,mi)=>{
+    const ws=wb.Sheets[mn]; if(!ws||!ws['!ref']) return;
+    const R=XLSX.utils.decode_range(ws['!ref']); let cur=null;
+    for(let r=3;r<=R.e.r;r++){
+      const a=cel(ws,r,0), b=cel(ws,r,1), d=cel(ws,r,3);
+      if(a&&typeof a==='string'&&a.trim()&&(d===1)){ cur=uvozNorm(a); if(/#REF!/.test(cur)){ pokvareno.push({datoteka:naziv,mjesec:mi+1,ime:'#REF! (pokvareno ime u Excelu)'}); cur=null; } continue; }
+      if(b==='UKUPNO:'){ cur=null; continue; }
+      if(cur&&typeof b==='string'&&/^\d{1,2}\.$/.test(b.trim())){
+        const dan=parseInt(b), sati={};
+        UVOZ_KODOVI.forEach((k,i)=>{ const v=cel(ws,r,5+i); if(typeof v==='number'&&v) sati[k]=(sati[k]||0)+v; });
+        if(Object.keys(sati).length) ((data[cur]||={})[mi+1]||=[]).push({dan,poc:uvozVrijeme(d),kraj:uvozVrijeme(cel(ws,r,4)),sati});
+      }
+    }
+  });
+  return {jed:uvozNorm(jed||naziv),data,pokvareno};
+}
+function uvozNadjiDjelatnika(jed,ime){
+  const s=UVOZ_ALIAS[jed+'||'+ime]; if(s){ const d=DB.djelatnici.find(x=>String(x.sifra)===String(s)); if(d) return d; }
+  const bez=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/Đ/g,'D').replace(/\s*-\s*/g,'-');
+  const tok=t=>uvozNorm(t).split(' ').sort().join(' '), k=tok(ime);
+  let kand=DB.djelatnici.filter(d=>tok(d.prez+' '+d.ime)===k);
+  if(!kand.length) kand=DB.djelatnici.filter(d=>bez(tok(d.prez+' '+d.ime))===bez(k));
+  if(kand.length===1) return kand[0];
+  if(kand.length>1){ const ak=kand.filter(d=>d.aktivan!==false); if(ak.length===1) return ak[0]; }
+  return null;
+}
+// spoji pročitane tablice u zapise po djelatniku i mjesecu (isti oblik kao pripremljena JSON datoteka)
+function uvozSastavi(tablice,godina){
+  const po={}, nespareni=[], sukobi=[], preskoceno=[];
+  tablice.forEach(t=>{ preskoceno.push(...t.pokvareno);
+    Object.entries(t.data).forEach(([ime,mjeseci])=>{
+      const d=uvozNadjiDjelatnika(t.jed,ime); if(!d){ nespareni.push(`${ime} (${t.naziv})`); return; }
+      Object.entries(mjeseci).forEach(([mj,rows])=>{ ((po[d.id]||={})[mj]||=[]).push({izvor:t.naziv,rows}); });
+    });
+  });
+  const zapisi=[];
+  Object.entries(po).forEach(([did,mjeseci])=>Object.entries(mjeseci).forEach(([mj,izvori])=>{
+    const sifra=DB.djelatnici.find(x=>x.id===+did)?.sifra||'';
+    izvori.sort((a,b)=>b.rows.length-a.rows.length);         // prednost tablica s više dana
+    const dani={};
+    izvori.forEach(iz=>iz.rows.forEach(r=>{
+      if(!dani[r.dan]){ dani[r.dan]={...r,_iz:iz.izvor}; return; }
+      if(dani[r.dan]._iz!==iz.izvor&&JSON.stringify(dani[r.dan].sati)!==JSON.stringify(r.sati)) sukobi.push({sifra,djelatnik_id:+did,mjesec:+mj,dan:r.dan,zadrzano:dani[r.dan]._iz,odbaceno:iz.izvor,zadrzano_sati:dani[r.dan].sati,odbaceno_sati:r.sati});
+    }));
+    const rows=Object.values(dani).sort((a,b)=>a.dan-b.dan).map(({_iz,...r})=>r);
+    const sums={}; DB.vrste.forEach(v=>sums[v.code]=0); let uk=0;
+    rows.forEach(r=>Object.entries(r.sati).forEach(([k,v])=>{ sums[k]=Math.round(((sums[k]||0)+v)*100)/100; uk+=v; }));
+    sums.ukupno=Math.round(uk*100)/100;
+    const cnt={}; rows.filter(r=>r.sati.RAD&&r.poc&&r.kraj).forEach(r=>{const k=r.poc+'-'+r.kraj; cnt[k]=(cnt[k]||0)+1;});
+    const naj=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]?.[0]?.split('-')||['07:00','15:00'];
+    zapisi.push({sifra,djelatnik_id:+did,godina,mjesec:+mj,poc:naj[0],kraj:naj[1],rows,sums,izvor:izvori.map(i=>i.izvor).join(', ')});
+  }));
+  return {vrsta:'uvoz_evidencije',verzija:1,napravljeno:new Date().toLocaleDateString('hr-HR'),izvor:`Excel tablice (${tablice.length})`,godina,zapisi,sukobi,preskoceno,nespareni_imena:[...new Set(nespareni)],izExcela:true};
+}
+async function uvozDatoteke(files){
+  const el=document.getElementById('uvoz-pregled'); files=[...(files||[])]; if(!files.length){el.innerHTML='';return;}
+  const json=files.filter(f=>/\.json$/i.test(f.name)), xls=files.filter(f=>/\.xls[xm]$/i.test(f.name));
+  if(json.length&&!xls.length){ uvozUcitaj(json[0]); return; }
+  if(!xls.length){ el.innerHTML='<div class="al ald">Odaberite Excel (.xlsx) tablice ili .json datoteku.</div>'; return; }
+  if(typeof XLSX==='undefined'){ el.innerHTML='<div class="al ald">Excel čitač nije učitan – osvježite stranicu (Ctrl+F5).</div>'; return; }
+  const tablice=[];
+  for(let i=0;i<xls.length;i++){
+    el.innerHTML=`<div class="al ali"><i class="ti ti-loader-2"></i> Čitam ${i+1} / ${xls.length}: ${hEsc(xls[i].name)}…</div>`;
+    await new Promise(r=>setTimeout(r,20));
+    try{ const t=uvozCitajExcel(await xls[i].arrayBuffer(),xls[i].name.replace(/\.xls[xm]$/i,'')); t.naziv=xls[i].name.replace(/\.xls[xm]$/i,''); tablice.push(t); }
+    catch(e){ el.innerHTML=`<div class="al ald">Ne mogu pročitati ${hEsc(xls[i].name)}: ${hEsc(e.message)}</div>`; return; }
+  }
+  if(isLive()) await loadAllEvidencijaFromSB();
+  uvozPrikazi(uvozSastavi(tablice,+document.getElementById('uvoz-god').value||new Date().getFullYear()));
+}
 function uvozUcitaj(file){
   const el=document.getElementById('uvoz-pregled'); if(!file){el.innerHTML='';return;}
   const fr=new FileReader();
   fr.onload=()=>{
     let J; try{ J=JSON.parse(fr.result); }catch(e){ el.innerHTML='<div class="al ald">Datoteka nije ispravan JSON.</div>'; return; }
     if(J.vrsta!=='uvoz_evidencije'||!Array.isArray(J.zapisi)){ el.innerHTML='<div class="al ald">Ovo nije datoteka za uvoz evidencije.</div>'; return; }
+    uvozPrikazi(J);
+  };
+  fr.readAsText(file);
+}
+function uvozPrikazi(J){
+    const el=document.getElementById('uvoz-pregled');
     const poSifri={}; DB.djelatnici.forEach(d=>{ if(d.sifra) poSifri[String(d.sifra)]=d; });
     const nespareni=new Set(), zap=[];
-    J.zapisi.forEach(z=>{ const d=poSifri[String(z.sifra)]; if(!d){nespareni.add(z.sifra);return;} zap.push({...z,djelatnik_id:d.id}); });
+    J.zapisi.forEach(z=>{ const d=z.djelatnik_id?DB.djelatnici.find(x=>x.id===z.djelatnik_id):poSifri[String(z.sifra)]; if(!d){nespareni.add(z.sifra);return;} zap.push({...z,djelatnik_id:d.id}); });
     const mjeseci=[...new Set(zap.map(z=>z.mjesec))].sort((a,b)=>a-b);
     window._uvoz={J,zap,mjeseci};
+    // kod Excel tablica: predlaže se tekući i prošli mjesec, uz zamjenu već uvezenog
+    const t=new Date(), tk=t.getFullYear()*12+t.getMonth()+1, oznaci=m=>!J.izExcela||[tk,tk-1].includes(J.godina*12+m);
     const postoji=z=>!!DB.evidencija[`${z.djelatnik_id}_${z.godina}_${z.mjesec}`];
     const red=m=>{const l=zap.filter(z=>z.mjesec===m);return {n:l.length,sati:l.reduce((a,z)=>a+(z.sums?.ukupno||0),0),ima:l.filter(postoji).length};};
     el.innerHTML=`<div style="font-weight:700;margin-bottom:.4rem">${hEsc(J.izvor||'')} · godina ${J.godina} · pripremljeno ${hEsc(J.napravljeno||'')}</div>
       <div class="tw"><table><thead><tr><th><input type="checkbox" checked onchange="document.querySelectorAll('.uvoz-mj').forEach(c=>c.checked=this.checked)"></th><th>Mjesec</th><th style="text-align:right">Djelatnika</th><th style="text-align:right">Ukupno sati</th><th style="text-align:right">Već u aplikaciji</th></tr></thead><tbody>
-      ${mjeseci.map(m=>{const r=red(m);return `<tr><td><input type="checkbox" class="uvoz-mj" value="${m}" checked></td><td>${MJ_NOM[m-1]}</td><td style="text-align:right">${r.n}</td><td style="text-align:right">${r.sati.toLocaleString('hr-HR')}</td><td style="text-align:right;color:${r.ima?'var(--amber)':'var(--text3)'}">${r.ima||'–'}</td></tr>`;}).join('')}
+      ${mjeseci.map(m=>{const r=red(m);return `<tr><td><input type="checkbox" class="uvoz-mj" value="${m}" ${oznaci(m)?'checked':''}></td><td>${MJ_NOM[m-1]}</td><td style="text-align:right">${r.n}</td><td style="text-align:right">${r.sati.toLocaleString('hr-HR')}</td><td style="text-align:right;color:${r.ima?'var(--amber)':'var(--text3)'}">${r.ima||'–'}</td></tr>`;}).join('')}
       </tbody></table></div>
+      ${(J.nespareni_imena||[]).length?`<div class="al ald" style="margin-top:.6rem">U aplikaciji nisu pronađeni (njihovi sati se neće uvesti): ${J.nespareni_imena.map(hEsc).join(', ')}</div>`:''}
       ${nespareni.size?`<div class="al ald" style="margin-top:.6rem">Nema djelatnika sa šifrom: ${[...nespareni].map(hEsc).join(', ')} – ti se zapisi neće uvesti.</div>`:''}
       ${(J.sukobi||[]).length?`<details style="margin-top:.6rem"><summary style="cursor:pointer;font-size:12.5px">${J.sukobi.length} dana upisano različito u dvije tablice – zadržan je unos iz tablice u kojoj je djelatnik imao više dana</summary>
         <div class="tw" style="max-height:260px;overflow:auto;margin-top:.4rem"><table><thead><tr><th>Djelatnik</th><th>Datum</th><th>Zadržano</th><th>Odbačeno</th></tr></thead><tbody>
-        ${J.sukobi.map(k=>{const d=poSifri[String(k.sifra)];const f=o=>Object.entries(o).map(([a,b])=>b+' '+a).join(', ');return `<tr><td>${d?hEsc(dF(d)):k.sifra}</td><td>${k.dan}.${k.mjesec}.</td><td>${hEsc(k.zadrzano)}: ${f(k.zadrzano_sati)}</td><td>${hEsc(k.odbaceno)}: ${f(k.odbaceno_sati)}</td></tr>`;}).join('')}
+        ${J.sukobi.map(k=>{const d=k.djelatnik_id?DB.djelatnici.find(x=>x.id===k.djelatnik_id):poSifri[String(k.sifra)];const f=o=>Object.entries(o).map(([a,b])=>b+' '+a).join(', ');return `<tr><td>${d?hEsc(dF(d)):k.sifra}</td><td>${k.dan}.${k.mjesec}.</td><td>${hEsc(k.zadrzano)}: ${f(k.zadrzano_sati)}</td><td>${hEsc(k.odbaceno)}: ${f(k.odbaceno_sati)}</td></tr>`;}).join('')}
         </tbody></table></div></details>`:''}
       ${(J.preskoceno||[]).length?`<div class="fh" style="margin-top:.4rem">Preskočeno u izvoru: ${J.preskoceno.map(p=>hEsc(p.datoteka+' '+MJ_NOM[p.mjesec-1]+' – '+p.ime)).join('; ')}</div>`:''}
       <div style="display:flex;gap:12px;align-items:center;margin-top:.9rem;flex-wrap:wrap">
-        <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;cursor:pointer"><input type="checkbox" id="uvoz-prepisi" style="width:auto"> Prepiši mjesece koji su već upisani u aplikaciji</label>
+        <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;cursor:pointer"><input type="checkbox" id="uvoz-prepisi" style="width:auto" ${J.izExcela?'checked':''}> Prepiši mjesece koji su već upisani u aplikaciji</label>
         <button class="btn bp" id="uvoz-btn" onclick="uvozPokreni()"><i class="ti ti-file-import"></i> Uvezi</button>
         <span id="uvoz-status" style="font-size:12.5px"></span></div>`;
-  };
-  fr.readAsText(file);
 }
 async function uvozPokreni(){
   const U=window._uvoz; if(!U) return;
