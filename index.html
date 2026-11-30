@@ -4442,10 +4442,20 @@ async function obracunajSve(){
 function isplGod(g,m){return m===12?g+1:g;}
 function isplRed(g,m){return m===12?0:m;}
 // Preračun neoporezivog/oporezivog i kumulativa za sve redove djelatnika u godini isplate (redom isplate)
+// Supabase vraća najviše 1000 redaka po upitu – ovo čita sve, u stranicama po 1000
+async function sbSve(napravi,vecSortirano){
+  const out=[];
+  for(let od=0;;od+=1000){
+    const q0=napravi(); const {data,error}=await (vecSortirano?q0:q0.order('id')).range(od,od+999);
+    if(error) return {data:out,error};
+    out.push(...(data||[])); if(!data||data.length<1000) break;
+  }
+  return {data:out,error:null};
+}
 async function preracunajKumulativ(ids,PY){
   if(!ids.length||!isLive()) return 0;
   await ucitajNeoporLimite(); const maxN=neoporMaxZa(PY);
-  const {data,error}=await SB.from('stimulacije_obracun').select('*').in('godina',[PY-1,PY]).in('djelatnik_id',ids);
+  const {data,error}=await sbSve(()=>SB.from('stimulacije_obracun').select('*').in('godina',[PY-1,PY]).in('djelatnik_id',ids));
   if(error) throw error;
   const n=x=>parseFloat(x)||0; let prom=0;
   for(const did of ids){
@@ -4501,7 +4511,7 @@ async function loadStimPregled(){
   el.innerHTML = '<div class="empty"><i class="ti ti-loader-2"></i><p>Učitavam...</p></div>';
 
   try{
-    let q = SB.from('stimulacije_obracun').select('*').eq('godina',god);
+    const mkQ=()=>{ let q = SB.from('stimulacije_obracun').select('*').eq('godina',god);
     if(mj>0) q = q.eq('mjesec',mj);
     if(did>0) q = q.eq('djelatnik_id',did);
     else if(jid>0){
@@ -4511,8 +4521,8 @@ async function loadStimPregled(){
       const ids = DB.djelatnici.filter(d=>vJ().includes(d.jid)).map(d=>d.id);
       if(ids.length) q = q.in('djelatnik_id',ids);
     }
-    q = q.order('djelatnik_id').order('mjesec');
-    const {data,error} = await q;
+    return q.order('djelatnik_id').order('mjesec'); };
+    const {data,error} = await sbSve(mkQ,true);
     if(error) throw error;
     if(!data||!data.length){
       window._stimPregled = [];
@@ -6813,9 +6823,7 @@ async function loadStimKumulativ(){
   if(od>dO){el.innerHTML='<div class="al ald">Početak razdoblja je nakon kraja</div>';return;}
   el.innerHTML='<div class="empty"><i class="ti ti-loader-2"></i><p>Učitavam...</p></div>';
   try{
-    let q=SB.from('stimulacije_obracun').select('*').gte('godina',gOd).lte('godina',gDo);
-    if(did) q=q.eq('djelatnik_id',did);
-    const {data,error}=await q; if(error) throw error;
+    const {data,error}=await sbSve(()=>{ let q=SB.from('stimulacije_obracun').select('*').gte('godina',gOd).lte('godina',gDo); if(did) q=q.eq('djelatnik_id',did); return q; }); if(error) throw error;
     const dozvoljeni=new Set((jid?DB.djelatnici.filter(d=>d.jid===jid):DB.djelatnici.filter(d=>vJ().includes(d.jid))).map(d=>d.id));
     const rows=(data||[]).filter(r=>{const k=r.godina*100+r.mjesec; return k>=od&&k<=dO&&(did||dozvoljeni.has(r.djelatnik_id));});
     const agg={};
@@ -7283,7 +7291,7 @@ async function izracunaj233(god,mj,djels){
   const ids=djels.map(d=>d.id); let ev=[];
   for(const g of [...new Set(per.map(x=>x[0]))]){
     const mjs=per.filter(x=>x[0]===g).map(x=>x[1]);
-    const {data}=ids.length?await SB.from('evidencija').select('djelatnik_id,godina,mjesec,sums,rows_data').eq('godina',g).in('mjesec',mjs).in('djelatnik_id',ids):{data:[]};
+    const {data}=ids.length?await sbSve(()=>SB.from('evidencija').select('id,djelatnik_id,godina,mjesec,sums,rows_data').eq('godina',g).in('mjesec',mjs).in('djelatnik_id',ids)):{data:[]};
     ev=ev.concat((data||[]).map(e=>({...e,rows:e.rows_data||[]})));
   }
   const by={}; ev.forEach(e=>(by[e.djelatnik_id]||=[]).push(e));
@@ -7600,7 +7608,7 @@ async function spremiDodatke(){
   const ids=R.djels.map(d=>d.id);
   await ucitajNeoporLimite();
   const RG=R.gR, RM=R.mR;   // red obračuna = mjesec rada; isplata s plaćom 01.${R.mj}.${R.god}.
-  const {data:sviRed,error:e1}=await SB.from('stimulacije_obracun').select('*').eq('godina',RG).in('djelatnik_id',ids);
+  const {data:sviRed,error:e1}=await sbSve(()=>SB.from('stimulacije_obracun').select('*').eq('godina',RG).in('djelatnik_id',ids));
   if(e1){showToast('Greška: '+e1.message,'error');return;}
   const {data:bodR}=await SB.from('stimulacije_bodovi').select('djelatnik_id,bodovi,vrijedi_od');
   const bodMap=bodMapZaMjesec(bodR||[],RG,RM);
@@ -7850,7 +7858,7 @@ async function rNeoporKartica(){
 }
 async function neoporPreracunajOd(god){
   // preračun svih spremljenih obračuna za godine isplate od 'god' nadalje
-  const {data}=await SB.from('stimulacije_obracun').select('djelatnik_id,godina,mjesec').gte('godina',god-1);
+  const {data}=await sbSve(()=>SB.from('stimulacije_obracun').select('id,djelatnik_id,godina,mjesec').gte('godina',god-1));
   const po={}; (data||[]).forEach(r=>{const PY=isplGod(r.godina,r.mjesec); if(PY>=god)(po[PY]||=new Set()).add(r.djelatnik_id);});
   let n=0; for(const [PY,s] of Object.entries(po)) n+=await preracunajKumulativ([...s],+PY); return n;
 }
