@@ -975,13 +975,14 @@ select{cursor:pointer}
         <div id="stim-panel-kumulativ" style="display:none">
           <div class="card" style="padding:1rem;margin-bottom:1rem">
             <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-              <div class="fg" style="margin:0"><label class="fl">Od</label><div style="display:flex;gap:4px"><select id="stk-mj-od"></select><select id="stk-god-od"></select></div></div>
+              <div class="fg" style="margin:0"><label class="fl" title="Neoporezivih 1.200 € vrijedi za godinu isplate: prosinac prethodne godine – studeni">Godina isplate</label><select id="stk-py" onchange="stkGodinaIsplate()"><option value="">– razdoblje –</option></select></div>
+              <div class="fg" style="margin:0"><label class="fl">Od (mjesec rada)</label><div style="display:flex;gap:4px"><select id="stk-mj-od" onchange="document.getElementById('stk-py').value=''"></select><select id="stk-god-od" onchange="document.getElementById('stk-py').value=''"></select></div></div>
               <div class="fg" style="margin:0"><label class="fl">Do</label><div style="display:flex;gap:4px"><select id="stk-mj-do"></select><select id="stk-god-do"></select></div></div>
               <div class="fg" style="min-width:200px;margin:0"><label class="fl">Jedinica</label><select id="stk-jed" onchange="stkFilterDjel()"></select></div>
               <div class="fg" style="min-width:180px;margin:0"><label class="fl">Djelatnik</label><select id="stk-djel"></select></div>
               <button class="btn bp" onclick="loadStimKumulativ()" style="margin-bottom:1px"><i class="ti ti-search"></i> Prikaži</button>
             </div>
-            <div style="font-size:12px;color:var(--text2);margin-top:8px"><i class="ti ti-info-circle"></i> Zbroj obračunatih stimulacija i dodataka po djelatniku u odabranom razdoblju.</div>
+            <div style="font-size:12px;color:var(--text2);margin-top:8px"><i class="ti ti-info-circle"></i> Zbroj po djelatniku. Za neoporezivih 1.200 € odaberite <b>godinu isplate</b> (npr. 2026 = rad od prosinca 2025. do studenog 2026., isplata siječanj–prosinac 2026.). Mjesečni dodatak 200/100 € vodi se posebno i ne ulazi u 1.200 €; u aplikaciji je od obračuna u izborniku Dodaci (raniji su samo u programu za plaće).</div>
           </div>
           <div class="card"><div id="stk-results"><div class="empty"><i class="ti ti-chart-histogram"></i><p>Odaberi razdoblje i klikni Prikaži</p></div></div></div>
         </div>
@@ -6785,10 +6786,18 @@ function setupStimKumulativ(){
   const mo=MJ_HR.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
   ['stk-god-od','stk-god-do'].forEach(id=>{const e=document.getElementById(id); if(e&&!e.options.length) e.innerHTML=yo;});
   ['stk-mj-od','stk-mj-do'].forEach(id=>{const e=document.getElementById(id); if(e&&!e.options.length) e.innerHTML=mo;});
-  const md=document.getElementById('stk-mj-do'); if(md&&!md.dataset.init){md.value=new Date().getMonth()+1; md.dataset.init='1';}
+  const py=document.getElementById('stk-py');
+  if(py&&py.options.length<2){ py.innerHTML='<option value="">– razdoblje –</option>'+YEARS.concat([YEARS[YEARS.length-1]+1]).filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<option value="${v}">${v}</option>`).join('');
+    const t=new Date(); py.value=String(isplGod(t.getFullYear(),t.getMonth()+1)); stkGodinaIsplate(true); }
   const jo=document.getElementById('stk-jed');
   if(jo){const vj=vJ(); jo.innerHTML='<option value="0">Sve jedinice</option>'+DB.jedinice.filter(j=>vj.includes(j.id)).map(j=>`<option value="${j.id}">${hEsc(j.name)}</option>`).join('');}
   stkFilterDjel();
+}
+function stkGodinaIsplate(bezUcitavanja){
+  const PY=parseInt(document.getElementById('stk-py')?.value); if(!PY) return;
+  const set=(id,v)=>{const e=document.getElementById(id); if(!e) return; if(![...e.options].some(o=>o.value===String(v))) e.insertAdjacentHTML('afterbegin',`<option value="${v}">${v}</option>`); e.value=String(v);};
+  set('stk-mj-od',12); set('stk-god-od',PY-1); set('stk-mj-do',11); set('stk-god-do',PY);
+  if(!bezUcitavanja) loadStimKumulativ();
 }
 function stkFilterDjel(){
   const jid=parseInt(document.getElementById('stk-jed')?.value)||0;
@@ -6811,38 +6820,44 @@ async function loadStimKumulativ(){
     const rows=(data||[]).filter(r=>{const k=r.godina*100+r.mjesec; return k>=od&&k<=dO&&(did||dozvoljeni.has(r.djelatnik_id));});
     const agg={};
     rows.forEach(r=>{
-      const a=agg[r.djelatnik_id]||(agg[r.djelatnik_id]={mj:0,stim:0,neop:0,opor:0,bol:0,dmj:0,uk:0});
+      const a=agg[r.djelatnik_id]||(agg[r.djelatnik_id]={mj:0,stim:0,sn:0,so:0,bol:0,bn:0,bo:0,b2:0,neop:0,opor:0,dmj:0,uk:0});
       const n=x=>parseFloat(x)||0;
       a.mj++; a.stim+=n(r.iznos_stimulacije); a.bol+=n(r.dodatak_bolovanje); a.dmj+=n(r.dodatak_mjesecni);
+      a.sn+=n(r.iznos_neoporezivo); a.so+=n(r.iznos_oporezivo); a.bn+=n(r.dodatak_bol_neoporezivo); a.bo+=n(r.dodatak_bol_oporezivo); a.b2+=n(r.dodatak_bol_bruto2);
       a.neop+=n(r.iznos_neoporezivo)+n(r.dodatak_bol_neoporezivo);
       a.opor+=n(r.iznos_oporezivo)+n(r.dodatak_bol_oporezivo);   // 200/100 € vodi se posebno
       a.uk+=n(r.iznos_stimulacije)+n(r.dodatak_bolovanje)+n(r.dodatak_mjesecni);
     });
     const lista=Object.entries(agg).map(([k,a])=>{const d=DB.djelatnici.find(x=>x.id===parseInt(k)); return {d,ime:d?dF(d):'#'+k,jed:d?jN(d.jid):'',...a};})
       .sort((a,b)=>b.uk-a.uk);
-    window._stkExport={lista,raspon:`${MJ_HR[mOd-1]} ${gOd} – ${MJ_HR[mDo-1]} ${gDo}`};
+    const pyS=parseInt(document.getElementById('stk-py')?.value)||0;
+    window._stkExport={lista,raspon:`${MJ_HR[mOd-1]} ${gOd} – ${MJ_HR[mDo-1]} ${gDo}`+(pyS?` (godina isplate ${pyS})`:'')};
     if(!lista.length){el.innerHTML='<div class="empty"><p>Nema isplaćenih stimulacija u tom razdoblju</p></div>';return;}
-    const T=lista.reduce((t,a)=>{['mj','stim','neop','opor','bol','dmj','uk'].forEach(k=>t[k]+=a[k]);return t;},{mj:0,stim:0,neop:0,opor:0,bol:0,dmj:0,uk:0});
+    const K=['mj','stim','sn','so','bol','bn','bo','b2','neop','opor','dmj','uk'];
+    const T=lista.reduce((t,a)=>{K.forEach(k=>t[k]+=a[k]);return t;},Object.fromEntries(K.map(k=>[k,0])));
+    const PYsel=parseInt(document.getElementById('stk-py')?.value)||0;
     const e2=v=>v?v.toLocaleString('hr-HR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €':'–';
     el.innerHTML=`<div style="padding:8px 4px;font-size:12px;color:var(--text2)">Razdoblje: <strong>${window._stkExport.raspon}</strong> · ${lista.length} djelatnika
       <button class="btn bsm btn-excel" style="float:right" onclick="exportStimKumulativ()"><i class="ti ti-file-spreadsheet"></i> Excel</button></div>
-    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:var(--bg3)">
-      <th style="padding:7px 8px;text-align:left">Djelatnik</th><th style="padding:7px 8px;text-align:left">Jedinica</th><th style="padding:7px 8px;text-align:center">Mjeseci</th>
-      <th style="padding:7px 8px;text-align:right">Stimulacija</th><th style="padding:7px 8px;text-align:right">Kvartalni dodatak</th><th style="padding:7px 8px;text-align:right" title="vodi se posebno">200/100 €</th>
-      <th style="padding:7px 8px;text-align:right;color:#22863a">Neoporezivo</th><th style="padding:7px 8px;text-align:right;color:#c0392b">Oporezivo</th><th style="padding:7px 8px;text-align:right">UKUPNO</th></tr></thead>
-      <tbody>${lista.map(a=>`<tr style="border-bottom:1px solid var(--border)"><td style="padding:6px 8px;font-weight:500">${hEsc(a.ime)}</td><td style="padding:6px 8px;font-size:11px;color:var(--text2)">${hEsc(a.jed)}</td>
-        <td style="padding:6px 8px;text-align:center">${a.mj}</td><td style="padding:6px 8px;text-align:right">${e2(a.stim)}</td><td style="padding:6px 8px;text-align:right">${e2(a.bol)}</td><td style="padding:6px 8px;text-align:right">${e2(a.dmj)}</td>
-        <td style="padding:6px 8px;text-align:right;color:#22863a">${e2(a.neop)}</td><td style="padding:6px 8px;text-align:right;color:#c0392b">${e2(a.opor)}</td><td style="padding:6px 8px;text-align:right;font-weight:700">${e2(a.uk)}</td></tr>`).join('')}</tbody>
-      <tfoot><tr style="background:var(--bg3);font-weight:700"><td colspan="3" style="padding:7px 8px">UKUPNO</td><td style="padding:7px 8px;text-align:right">${e2(T.stim)}</td><td style="padding:7px 8px;text-align:right">${e2(T.bol)}</td><td style="padding:7px 8px;text-align:right">${e2(T.dmj)}</td>
-        <td style="padding:7px 8px;text-align:right;color:#22863a">${e2(T.neop)}</td><td style="padding:7px 8px;text-align:right;color:#c0392b">${e2(T.opor)}</td><td style="padding:7px 8px;text-align:right">${e2(T.uk)}</td></tr></tfoot></table></div>`;
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:var(--bg3);font-size:11px">
+      <th style="padding:7px 6px;text-align:left">Djelatnik</th><th style="padding:7px 6px;text-align:left">Jedinica</th><th style="padding:7px 6px;text-align:center">Mj.</th>
+      <th style="padding:7px 6px;text-align:right">Stimulacija</th><th style="padding:7px 6px;text-align:right;color:#22863a">Stim. neopor.</th><th style="padding:7px 6px;text-align:right;color:#c0392b">Stim. opor.</th>
+      <th style="padding:7px 6px;text-align:right">Kv. dodatak</th><th style="padding:7px 6px;text-align:right;color:#22863a">Kv. neopor.</th><th style="padding:7px 6px;text-align:right;color:#c0392b">Kv. opor.</th><th style="padding:7px 6px;text-align:right;color:#e67e22" title="oporezivi dio kvartalnog dodatka kao bruto 2 umanjen za 16,5 % (÷1,165)">Kv. opor. −16,5 %</th>
+      <th style="padding:7px 6px;text-align:right" title="vodi se posebno, ne ulazi u 1.200 €">200/100 €</th>
+      <th style="padding:7px 6px;text-align:right;color:#22863a" title="iskorišteno od neoporezivih 1.200 €">Neopor. ukupno</th><th style="padding:7px 6px;text-align:right">UKUPNO</th></tr></thead>
+      <tbody>${lista.map(a=>`<tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 6px;font-weight:500">${hEsc(a.ime)}</td><td style="padding:5px 6px;font-size:11px;color:var(--text2)">${hEsc(a.jed)}</td>
+        <td style="padding:5px 6px;text-align:center">${a.mj}</td><td style="padding:5px 6px;text-align:right">${e2(a.stim)}</td><td style="padding:5px 6px;text-align:right;color:#22863a">${e2(a.sn)}</td><td style="padding:5px 6px;text-align:right;color:#c0392b">${e2(a.so)}</td>
+        <td style="padding:5px 6px;text-align:right">${e2(a.bol)}</td><td style="padding:5px 6px;text-align:right;color:#22863a">${e2(a.bn)}</td><td style="padding:5px 6px;text-align:right;color:#c0392b">${e2(a.bo)}</td><td style="padding:5px 6px;text-align:right;color:#e67e22;font-weight:600">${e2(a.b2)}</td>
+        <td style="padding:5px 6px;text-align:right">${e2(a.dmj)}</td><td style="padding:5px 6px;text-align:right;color:#22863a;font-weight:600">${e2(a.neop)}</td><td style="padding:5px 6px;text-align:right;font-weight:700">${e2(a.uk)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr style="background:var(--bg3);font-weight:700"><td colspan="3" style="padding:7px 6px">UKUPNO</td>${['stim','sn','so','bol','bn','bo','b2','dmj','neop','uk'].map(k=>`<td style="padding:7px 6px;text-align:right">${e2(T[k])}</td>`).join('')}</tr></tfoot></table></div>`;
   }catch(e){el.innerHTML=`<div class="al ald">Greška: ${hEsc(e.message)}</div>`;}
 }
 function exportStimKumulativ(){
   const X=window._stkExport; if(!X||typeof XLSX==='undefined') return;
   const r2=v=>Math.round(v*100)/100;
-  const aoa=[[`Stimulacije – kumulativ: ${X.raspon}`],[],['Djelatnik','Jedinica','Mjeseci','Stimulacija €','Kvartalni dodatak €','Mjesečni dodatak 200/100 €','Neoporezivo €','Oporezivo €','Ukupno €'],
-    ...X.lista.map(a=>[a.ime,a.jed,a.mj,r2(a.stim),r2(a.bol),r2(a.dmj),r2(a.neop),r2(a.opor),r2(a.uk)])];
-  const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:28},{wch:28},{wch:8},{wch:13},{wch:15},{wch:15},{wch:13},{wch:12},{wch:12}];
+  const aoa=[[`Stimulacije – kumulativ: ${X.raspon}`],[],['Djelatnik','Jedinica','Mjeseci','Stimulacija €','Stim. neoporezivo €','Stim. oporezivo €','Kvartalni dodatak €','Kv. neoporezivo €','Kv. oporezivo €','Kv. oporezivo −16,5 % €','Mjesečni dodatak 200/100 €','Neoporezivo ukupno €','Ukupno €'],
+    ...X.lista.map(a=>[a.ime,a.jed,a.mj,r2(a.stim),r2(a.sn),r2(a.so),r2(a.bol),r2(a.bn),r2(a.bo),r2(a.b2),r2(a.dmj),r2(a.neop),r2(a.uk)])];
+  const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[28,28,8,13,13,13,14,13,13,14,15,14,12].map(w=>({wch:w}));
   const wb=XLSX.utils.book_new(); xlsxEurStupci(ws); XLSX.utils.book_append_sheet(wb,ws,'Kumulativ');
   XLSX.writeFile(wb,`Stimulacije_kumulativ_${X.raspon.replace(/[^0-9A-Za-zčćžšđČĆŽŠĐ]+/g,'_')}.xlsx`);
 }
