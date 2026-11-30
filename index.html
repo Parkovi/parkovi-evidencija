@@ -5118,14 +5118,20 @@ async function spremiPrek(status){
   const prvi=stavke.find(s=>s.datum)?.datum||new Date().toISOString().slice(0,10);
   const kom=(document.getElementById('prek-kom')?.value||'').trim()||null;
   const base={jedinica_id:Z.jedinica_id,godina:+prvi.slice(0,4),mjesec:+prvi.slice(5,7),stavke,razlog:(Z.razlog||'').trim(),napomena:Z.napomena||null,usmeni:!!Z.usmeni,status,komentar:kom};
+  if(window._prekSpremam) return; window._prekSpremam=true;
+  document.querySelectorAll('#prek-foot button').forEach(b=>b.disabled=true);
   try{
     if(Z.id){ const r=await SB.from('prekovremeni_zahtjevi').update(base).eq('id',Z.id).select().single(); if(r.error) throw r.error; window._prek={...r.data,stavke:r.data.stavke.map(s=>({...s}))}; }
     else{ const r=await SB.from('prekovremeni_zahtjevi').insert(ids.map(did=>({...base,djelatnik_id:did}))).select(); if(r.error) throw r.error;
       if(r.data.length===1) window._prek={...r.data[0],stavke:r.data[0].stavke.map(s=>({...s}))}; else { closeM('mo-prek'); } }
     showToast(status==='poslano'?`✅ Poslano direktoru${ids.length>1?` (${ids.length} zahtjeva)`:''}`:`✅ Spremljeno${ids.length>1?` (${ids.length} zahtjeva)`:''}`,'success');
     if(status==='poslano') closeM('mo-prek'); else if(document.getElementById('mo-prek').classList.contains('open')) renderPrekModal();
+    // popis prebaci na mjesec spremljenog zahtjeva da se odmah vidi
+    { const fg=document.getElementById('prek-fgod'), fm=document.getElementById('prek-fmj');
+      if(fg&&fm&&(+fg.value!==base.godina||(+fm.value&&+fm.value!==base.mjesec))){ fg.value=String(base.godina); fm.value=String(base.mjesec); } }
     loadPrek(); osvjeziPrekBadge();
   }catch(e){showToast('Greška: '+e.message,'error');}
+  finally{ window._prekSpremam=false; document.querySelectorAll('#prek-foot button').forEach(b=>b.disabled=false); }
 }
 async function prekAkcija(novi){
   const Z=window._prek; if(!Z?.id) return; const kom=(document.getElementById('prek-kom')?.value||'').trim(); const p={komentar:kom||null};
