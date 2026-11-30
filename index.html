@@ -1162,6 +1162,10 @@ select{cursor:pointer}
     <div class="fg"><label class="fl">Uobicajeni kraj</label><input type="time" id="mdkraj" value="15:00"></div>
   </div>
   <div class="fg"><label class="fl">Napomena</label><textarea id="mdnap" rows="2"></textarea></div>
+  <div class="fg" style="display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px">
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mdbezdod" style="width:auto"> Nema pravo na dodatke (233 € i 200/100 €)</label>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mdbezprij" style="width:auto"> Nema pravo na prijevoz</label>
+  </div>
   <div id="md-bod-sec"></div>
   <div class="mft"><button class="btn bs" onclick="closeM('mo-djel')">Odustani</button><button class="btn bp" onclick="saveDjel()"><i class="ti ti-check"></i> Spremi</button></div>
 </div></div>
@@ -2200,6 +2204,7 @@ function openEditDjel(id){
   document.getElementById("mdrm").value=d.rm||"";document.getElementById("mdpoc").value=d.poc||"07:00";
   document.getElementById("mdkraj").value=d.kraj||"15:00";document.getElementById("mdnap").value=d.nap||"";
   document.getElementById("mdsif").value=d.sifra||"";
+  document.getElementById("mdbezdod").checked=!!d.bezDod; document.getElementById("mdbezprij").checked=!!d.bezPrij;
   const vj=vJU();const sel=document.getElementById("mdj");
   sel.innerHTML=DB.jedinice.filter(j=>vj.includes(j.id)).map(j=>`<option value="${j.id}">${j.name}</option>`).join("");
   sel.value=d.jid;document.getElementById("mda").innerHTML="";renderBodSekcija(id,'md-bod-sec');openM("mo-djel");
@@ -2209,9 +2214,10 @@ async function saveDjel(){
   const jid=parseInt(document.getElementById("mdj").value);
   if(!prez||!ime||!jid){document.getElementById("mda").innerHTML='<div class="al ald"><i class="ti ti-alert-circle"></i> Prezime, ime i jedinica su obavezni!</div>';return;}
   const obj={sifra:document.getElementById("mdsif").value.trim(),prez,ime,oib:document.getElementById("mdoib").value.trim(),dat:document.getElementById("mddat").value.trim(),jid,rm:document.getElementById("mdrm").value.trim(),poc:document.getElementById("mdpoc").value,kraj:document.getElementById("mdkraj").value,nap:document.getElementById("mdnap").value.trim()};
+  obj.bezDod=!!document.getElementById("mdbezdod")?.checked; obj.bezPrij=!!document.getElementById("mdbezprij")?.checked;
   if(isLive()){
     const row={sifra:obj.sifra||null,prezime:obj.prez,ime:obj.ime,oib:obj.oib||null,datum_zap:obj.dat||null,jedinica_id:obj.jid,
-      radno_mjesto:obj.rm||null,poc_rada:obj.poc,kraj_rada:obj.kraj,napomena:obj.nap||null};
+      radno_mjesto:obj.rm||null,poc_rada:obj.poc,kraj_rada:obj.kraj,napomena:obj.nap||null,bez_dodataka:obj.bezDod,bez_prijevoza:obj.bezPrij};
     const res=eDj?await SB.from('djelatnici').update(row).eq('id',eDj).select():await SB.from('djelatnici').insert({...row,aktivan:true}).select();
     if(res.error||!res.data?.length){document.getElementById("mda").innerHTML=`<div class="al ald"><i class="ti ti-alert-circle"></i> Nije spremljeno: ${hEsc(res.error?.message||'nemate ovlast (djelatnike uređuju administrator i Obračun plaće)')}</div>`;return;}
     if(!eDj){ obj.id=res.data[0].id;
@@ -3782,7 +3788,7 @@ function isLive(){ return SB_MODE === 'live' && SB !== null; }
 
 // Map DB rows -> app format
 function mapJedinica(r){ return {id:r.id, name:r.name, tip:r.tip||'', parentId:r.parent_id, desc:r.desc_||''}; }
-function mapDjelatnik(r){ return {id:r.id, sifra:r.sifra||'', prez:r.prezime, ime:r.ime, oib:r.oib||'', dat:r.datum_zap||'', jid:r.jedinica_id, rm:r.radno_mjesto||'', poc:r.poc_rada||'07:00', kraj:r.kraj_rada||'15:00', nap:r.napomena||'', aktivan:r.aktivan!==false, odlazak:r.datum_odlaska||''}; }
+function mapDjelatnik(r){ return {id:r.id, sifra:r.sifra||'', prez:r.prezime, ime:r.ime, oib:r.oib||'', dat:r.datum_zap||'', jid:r.jedinica_id, rm:r.radno_mjesto||'', poc:r.poc_rada||'07:00', kraj:r.kraj_rada||'15:00', nap:r.napomena||'', aktivan:r.aktivan!==false, odlazak:r.datum_odlaska||'', bezDod:r.bez_dodataka===true, bezPrij:r.bez_prijevoza===true}; }
 function mapVrsta(r){ return {id:r.id, name:r.name, code:r.code, short:r.short, boja:r.boja, kat:r.kat, hzz:r.hzz, sort_order:r.sort_order}; }
 function mapRaspored(r){ return {id:r.id, djid:r.djelatnik_id, jid:r.jedinica_id, od:r.od, do:r.do_||'', nap:r.napomena||''}; }
 
@@ -5838,7 +5844,7 @@ async function ucitajPrijevoz(){
 function prIzracun(d){
   const P=window._prPost[d.id]||{}, z=(window._prDani||{})[d.id]||{rad:0,sub:0,ned:0,blag:0};
   const max=parseFloat(document.getElementById('pr-max')?.value)||0;
-  const dana=z.rad+z.sub+z.ned+z.blag, karata=P.dvokratno?2:1, dn=parseFloat(P.dnevno)||0;
+  const dana=z.rad+z.sub+z.ned+z.blag, karata=P.dvokratno?2:1, dn=d.bezPrij?0:(parseFloat(P.dnevno)||0);
   const obr=Math.round(dana*dn*karata*100)/100, isp=max>0?Math.min(obr,max):obr;
   return {P,z,dana,karata,dn,obr,isp,max:max>0&&obr>max};
 }
@@ -5856,7 +5862,7 @@ function prRedovi(){
     if(tr&&!(dF(d)+' '+(d.sifra||'')+' '+(window._prPost[d.id]?.mjesto||'')).toLowerCase().includes(tr)) return false;
     const P=window._prPost[d.id]||{};
     if(fil==='s'&&!(parseFloat(P.dnevno)>0)) return false;
-    if(fil==='bez'&&parseFloat(P.dnevno)>0) return false;
+    if(fil==='bez'&&(parseFloat(P.dnevno)>0||d.bezPrij)) return false;
     if(fil==='dvo'&&!P.dvokratno) return false;
     if(fil==='max'&&!prIzracun(d).max) return false;
     if(fil==='isp'&&!(prIzracun(d).isp>0)) return false;
@@ -5872,13 +5878,13 @@ function renderPrijevoz(){
   const rows=L.map((d,i)=>{
     const c=prIzracun(d); const P=c.P;
     T.rad+=c.z.rad;T.sub+=c.z.sub;T.ned+=c.z.ned;T.blag+=c.z.blag;T.dana+=c.dana;T.isp+=c.isp; if(c.isp>0)T.n++;
-    return `<tr data-did="${d.id}" style="border-bottom:1px solid var(--border)${!(c.dn>0)&&c.dana?';background:#fff8e6':''}">
+    return `<tr data-did="${d.id}" style="border-bottom:1px solid var(--border)${!(c.dn>0)&&c.dana&&!d.bezPrij?';background:#fff8e6':''}${d.bezPrij?';color:var(--text3)':''}">
       <td style="padding:5px 6px;color:var(--text3)">${i+1}.</td>
       <td style="padding:5px 6px;font-family:monospace">${hEsc(d.sifra||'')}</td>
       <td style="padding:5px 6px;font-weight:600">${hEsc(dF(d))}</td>
       <td style="padding:5px 6px;font-size:11.5px">${hEsc(jN(gAJ(d.id,god,mj)))}</td>
       <td style="padding:5px 6px;font-size:11.5px" title="${hEsc(P.prebivaliste||'')}">${hEsc(P.mjesto||'')}</td>
-      <td style="padding:3px 6px"><input type="number" step="0.01" min="0" value="${P.dnevno??''}" ${ured?'':'disabled'} onchange="prSpremi(${d.id},'dnevno',this.value)" style="width:78px;padding:4px;text-align:right"></td>
+      <td style="padding:3px 6px">${d.bezPrij?'<span style="font-size:11px" title="Označeno kod djelatnika">nema pravo</span>':`<input type="number" step="0.01" min="0" value="${P.dnevno??''}" ${ured?'':'disabled'} onchange="prSpremi(${d.id},'dnevno',this.value)" style="width:78px;padding:4px;text-align:right">`}</td>
       <td style="padding:3px 6px;text-align:center"><input type="checkbox" ${P.dvokratno?'checked':''} ${ured?'':'disabled'} onchange="prSpremi(${d.id},'dvokratno',this.checked)" title="Dvokratni rad – 2 karte dnevno"></td>
       <td style="padding:5px 6px;text-align:center">${c.z.rad||''}</td><td style="padding:5px 6px;text-align:center">${c.z.sub||''}</td>
       <td style="padding:5px 6px;text-align:center">${c.z.ned||''}</td><td style="padding:5px 6px;text-align:center">${c.z.blag||''}</td>
@@ -5996,7 +6002,7 @@ const UPUTE=[
   <p>Unos postotka stimulacije po djelatniku za mjesec. Iznos = bodovi × vrijednost boda × postotak. Aplikacija sama dijeli iznos na neoporezivi (do 1.200 € godišnje, zajedno s dodacima) i oporezivi dio.</p>`},
  {k:'dodaci',t:'Dodaci',ic:'ti-gift',h:`
   <p><b>Kvartalni dodatak</b> obračunava se 01.05. (za siječanj–travanj), 01.09. (svibanj–kolovoz) i 01.01. iduće godine (rujan–prosinac). Iznos ulazi u neoporezivih 1.200 € <b>godine isplate</b> – razdoblje rujan–prosinac 2026. ulazi u 2027. Dobiva ga tko ima evidenciju za sva 4 mjeseca, radio je od početka razdoblja i nema odsutnosti (bolovanje, dopusti…).</p>
-  <p><b>Mjesečni dodatak</b> obračunava se 1. u mjesecu za prethodni mjesec, prema broju radnih dana odsutnosti (posebno za 8-satno radno vrijeme i za tržnicu 7/5).</p>
+  <p><b>Mjesečni dodatak</b> obračunava se 1. u mjesecu za prethodni mjesec, prema broju radnih dana odsutnosti (posebno za 8-satno radno vrijeme i za tržnicu 7/5). Tko je počeo raditi (ili otišao) tijekom mjeseca, radni dani prije zaposlenja (odnosno nakon odlaska) broje se kao odsutnost.</p>
   <ol><li>Odaberite datum obračuna i godinu, kliknite <b>Obračunaj</b>.</li><li>Pregledajte rezultat – uz svakog djelatnika piše razlog (npr. broj dana bolovanja). Filtrima vidite tko je dobio, a tko nije.</li><li><b>Spremi</b> upisuje iznose u stimulacije; <b>Ispis</b> i <b>Excel</b> daju popis.</li></ol>
   <p>Obračun se može napraviti bilo kada, i za ranije mjesece. Iznose i kriterije mijenjate u izborniku <b>Bodovi</b>.</p>`},
  {k:'prijevoz',t:'Prijevoz',ic:'ti-bus',h:`
@@ -7077,6 +7083,7 @@ async function izracunaj233(god,mj,djels){
   }
   const by={}; ev.forEach(e=>(by[e.djelatnik_id]||=[]).push(e));
   djels.forEach(d=>{
+    if(d.bezDod){rez[d.id]={iznos:0,razlog:'nema pravo na dodatke (označeno kod djelatnika)'};return;}
     const evs=by[d.id]||[];
     const fali=per.filter(([g,m])=>!evs.some(e=>e.godina===g&&e.mjesec===m));
     if(fali.length){rez[d.id]={iznos:0,razlog:'nema evidencije: '+fali.map(([g,m])=>MJ_NOM[m-1]).join(', ')};return;}
@@ -7110,10 +7117,20 @@ async function izracunajDodMj(god,mj,djels){
     const [ph,pm]=(d.poc||'07:00').split(':').map(Number), [kh,km]=(d.kraj||'15:00').split(':').map(Number);
     const sati7=jeSubotaRadna(gAJ(d.id,gR,mR))||((kh*60+km)-(ph*60+pm))/60<=7;
     const rows=evM[d.id];
+    if(d.bezDod){rez[d.id]={iznos:0,dani:0,sati7,razlog:'nema pravo na dodatke (označeno kod djelatnika)'};return;}
     if(!rows){rez[d.id]={iznos:0,dani:0,sati7,razlog:'nema evidencije za '+MJ_NOM[mR-1]};return;}
-    const dani=rows.filter(r=>P.ods.some(k=>parseFloat(r.sati?.[k])>0)).length;
+    const ods=rows.filter(r=>P.ods.some(k=>parseFloat(r.sati?.[k])>0)).length;
+    // tko je počeo (ili otišao) u tom mjesecu: radni dani prije zaposlenja / nakon odlaska broje se kao izostanak
+    const pd=s=>{ if(!s) return null; let m=String(s).match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); if(m) return new Date(+m[3],+m[2]-1,+m[1]); m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m?new Date(+m[1],+m[2]-1,+m[3]):null; };
+    const zap=pd(d.dat), odl=pd(d.odlazak), subRad=jeSubotaRadna(gAJ(d.id,gR,mR)); let izvan=0;
+    for(let dd=1;dd<=dim(gR,mR);dd++){
+      const dt=new Date(gR,mR-1,dd), dw=dt.getDay();
+      if(isHoliday(gR,mR,dd)||dw===0||(dw===6&&!subRad)) continue;
+      if((zap&&dt<zap)||(odl&&dt>odl)) izvan++;
+    }
+    const dani=ods+izvan;
     const razr=(sati7?P.r7:P.r8).find(x=>dani<=x.do);
-    rez[d.id]={dani,sati7,iznos:razr?razr.iznos:0,razlog:`${dani} ${dani===1?'dan':'dana'} odsutnosti · ${sati7?'7 h (6 dana tjedno)':'8 h'}`};
+    rez[d.id]={dani,sati7,iznos:razr?razr.iznos:0,razlog:`${dani} ${dani===1?'dan':'dana'} odsutnosti${izvan?` (od toga ${izvan} prije zaposlenja/nakon odlaska)`:''} · ${sati7?'7 h (6 dana tjedno)':'8 h'}`};
   });
   return {gR,mR,rez};
 }
