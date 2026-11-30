@@ -915,6 +915,8 @@ select{cursor:pointer}
               <div style="display:flex;gap:6px;margin-bottom:1px">
                 <button class="btn bp" onclick="obracunajSve()"><i class="ti ti-calculator"></i> Obračunaj i spremi sve</button>
                 <button class="btn bs" onclick="loadStimUnos()"><i class="ti ti-refresh"></i> Osvježi</button>
+                <button class="btn bs" onclick="stimUnosIzvoz('ispis')" title="Ispis spremljenog obračuna za odabrani mjesec i jedinicu"><i class="ti ti-printer"></i> Ispis / PDF</button>
+                <button class="btn btn-excel" onclick="stimUnosIzvoz('excel')" title="Excel spremljenog obračuna za odabrani mjesec i jedinicu"><i class="ti ti-file-spreadsheet"></i> Excel</button>
               </div>
             </div>
             <div style="font-size:12px;color:var(--text2);margin-top:8px">
@@ -6891,6 +6893,15 @@ function xlsxEurStupci(ws){
   for(let c=R.s.c;c<=R.e.c;c++){ const x=ws[XLSX.utils.encode_cell({r:hr,c})]; if(x&&typeof x.v==='string'&&/€/.test(x.v)) cols.push(c); }
   for(let r=hr+1;r<=R.e.r;r++) cols.forEach(c=>{ const x=ws[XLSX.utils.encode_cell({r,c})]; if(x&&typeof x.v==='number') x.z='#,##0.00'; });
   return ws;
+}
+// Ispis / Excel izravno s kartice Unos: koristi pregled s istim mjesecom i jedinicom
+async function stimUnosIzvoz(v){
+  const set=(id,val)=>{ const e=document.getElementById(id); if(!e) return; if(![...e.options||[]].some(o=>o.value===String(val))&&e.tagName==='SELECT') e.insertAdjacentHTML('beforeend',`<option value="${val}">${val}</option>`); e.value=String(val); };
+  set('stim-pj',document.getElementById('stim-uj')?.value||'0'); set('stim-pd','0');
+  set('stim-pgod',document.getElementById('stim-ugod')?.value); set('stim-pmj',document.getElementById('stim-umj')?.value);
+  await loadStimPregled();
+  if(!stimPregledRedovi().length){ showToast('Za odabrani mjesec nema spremljenog obračuna – najprije kliknite „Obračunaj i spremi sve”','info'); return; }
+  if(v==='excel') excelStimPregled(); else ispisStimPregled();
 }
 function excelStimPregled(){
   const R=stimPregledRedovi();
