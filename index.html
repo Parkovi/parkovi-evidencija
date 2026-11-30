@@ -4314,7 +4314,7 @@ async function loadStimUnos(){
       <td style="padding:6px 8px;font-weight:500">${dF(d)}</td>
       <td style="padding:6px 8px;font-size:11px;color:var(--text2)">${jName}</td>
       <td style="padding:6px 8px;text-align:right">${bod}</td>
-      <td style="padding:6px 8px;text-align:right;font-size:11px;color:var(--text2)">${kum.toFixed(0)} €</td>
+      <td style="padding:6px 8px;text-align:right;font-size:11px;color:var(--text2)">${(+kum||0).toLocaleString('hr-HR',{minimumFractionDigits:2,maximumFractionDigits:2})} €</td>
       <td style="padding:6px 8px;text-align:center">
         <input type="number" value="${posto}" min="0" max="100" step="5"
           style="width:65px;border:1px solid var(--border);border-radius:4px;padding:3px 5px;text-align:center"
@@ -5808,7 +5808,7 @@ function excelLoko(){
       +L.ukupno_km||0,+L.eur_km||0,+L.ukupno_eur||0,(LOKO_ST[L.status]||{}).lbl||L.status,L.izradio_ime||'',L.odobrio_ime||'',L.odobreno_at?fmtDT(L.odobreno_at):'',L.isplata_razdoblje||'']);});
   aoa.push([],['','','UKUPNO','','','','','','','',data.reduce((a,L)=>a+(+L.ukupno_km||0),0),'',data.reduce((a,L)=>a+(+L.ukupno_eur||0),0)]);
   const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[12,8,16,12,13,26,9,16,12,7,8,6,10,16,18,18,16,16].map(w=>({wch:w}));
-  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Loko vožnja');
+  const wb=XLSX.utils.book_new(); xlsxEurStupci(ws); XLSX.utils.book_append_sheet(wb,ws,'Loko vožnja');
   XLSX.writeFile(wb,`Loko_voznja_${god}${mj?'_'+String(mj).padStart(2,'0'):''}.xlsx`);
 }
 
@@ -5910,7 +5910,7 @@ function excelPrehrana(){
   let uk=0; R.forEach(d=>{const c=prehIzracun(d); uk+=c.iznos; aoa.push([d.sifra||'',d.prez,d.ime,jN(gAJ(d.id,god,mj)),c.dana,c.iznos,c.razlog]);});
   aoa.push([],['','UKUPNO','','','',uk]);
   const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[8,18,14,28,10,18,40].map(w=>({wch:w}));
-  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Prehrana'); XLSX.writeFile(wb,`Trosak_prehrane_${god}_${String(mj).padStart(2,'0')}.xlsx`);
+  const wb=XLSX.utils.book_new(); xlsxEurStupci(ws); XLSX.utils.book_append_sheet(wb,ws,'Prehrana'); XLSX.writeFile(wb,`Trosak_prehrane_${god}_${String(mj).padStart(2,'0')}.xlsx`);
 }
 async function ispisPrehrana(){
   if(!window._phGM) return; const {god,mj}=window._phGM; const R=prehRedovi().map(d=>({d,c:prehIzracun(d)}));
@@ -6109,7 +6109,7 @@ function excelPrijevoz(){
   R.forEach(({d,c,jed})=>aoa.push([d.sifra||'',d.prez,d.ime,jed,c.P.prebivaliste||'',c.P.mjesto||'',c.dn||'',c.P.dvokratno?'DA':'',c.z.rad,c.z.sub,c.z.ned,c.z.blag,c.dana,c.dana?c.karata:'',c.obr,c.isp,c.P.napomena||'']));
   aoa.push([],['','UKUPNO','','','','','','','','','','',R.reduce((a,x)=>a+x.c.dana,0),'',R.reduce((a,x)=>a+x.c.obr,0),R.reduce((a,x)=>a+x.c.isp,0)]);
   const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[8,16,12,26,28,16,10,9,9,7,8,8,10,9,10,11,40].map(w=>({wch:w}));
-  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Prijevoz');
+  const wb=XLSX.utils.book_new(); xlsxEurStupci(ws); XLSX.utils.book_append_sheet(wb,ws,'Prijevoz');
   XLSX.writeFile(wb,`Prijevoz_${god}_${String(mj).padStart(2,'0')}.xlsx`);
 }
 async function ispisPrijevoz(){
@@ -6841,7 +6841,7 @@ function exportStimKumulativ(){
   const aoa=[[`Stimulacije – kumulativ: ${X.raspon}`],[],['Djelatnik','Jedinica','Mjeseci','Stimulacija €','Kvartalni dodatak €','Mjesečni dodatak 200/100 €','Neoporezivo €','Oporezivo €','Ukupno €'],
     ...X.lista.map(a=>[a.ime,a.jed,a.mj,r2(a.stim),r2(a.bol),r2(a.dmj),r2(a.neop),r2(a.opor),r2(a.uk)])];
   const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:28},{wch:28},{wch:8},{wch:13},{wch:15},{wch:15},{wch:13},{wch:12},{wch:12}];
-  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Kumulativ');
+  const wb=XLSX.utils.book_new(); xlsxEurStupci(ws); XLSX.utils.book_append_sheet(wb,ws,'Kumulativ');
   XLSX.writeFile(wb,`Stimulacije_kumulativ_${X.raspon.replace(/[^0-9A-Za-zčćžšđČĆŽŠĐ]+/g,'_')}.xlsx`);
 }
 
@@ -6883,6 +6883,15 @@ async function ispisStimPregled(){
   <div class="foot">Iznosi u eurima. Ispisano: ${fmtDT(new Date().toISOString())} · ${hEsc(CU?.name||'')}</div>
 </body></html>`);
 }
+// Excel: stupci čiji naslov sadrži „€” prikazuju se s dvije decimale (npr. 233,00 · 1.200,00)
+function xlsxEurStupci(ws){
+  if(!ws||!ws['!ref']) return ws; const R=XLSX.utils.decode_range(ws['!ref']); let hr=-1; const cols=[];
+  for(let r=R.s.r;r<=Math.min(R.e.r,R.s.r+8)&&hr<0;r++){ let n=0; for(let c=R.s.c;c<=R.e.c;c++){ const x=ws[XLSX.utils.encode_cell({r,c})]; if(x&&typeof x.v==='string'&&/€/.test(x.v)) n++; } if(n>=1&&r>R.s.r+1&&ws[XLSX.utils.encode_cell({r,c:R.s.c})]&&n>=(R.e.c>3?1:1)){ let txt=0; for(let c=R.s.c;c<=R.e.c;c++){const x=ws[XLSX.utils.encode_cell({r,c})]; if(x&&typeof x.v==='string') txt++;} if(txt>=3) hr=r; } }
+  if(hr<0) return ws;
+  for(let c=R.s.c;c<=R.e.c;c++){ const x=ws[XLSX.utils.encode_cell({r:hr,c})]; if(x&&typeof x.v==='string'&&/€/.test(x.v)) cols.push(c); }
+  for(let r=hr+1;r<=R.e.r;r++) cols.forEach(c=>{ const x=ws[XLSX.utils.encode_cell({r,c})]; if(x&&typeof x.v==='number') x.z='#,##0.00'; });
+  return ws;
+}
 function excelStimPregled(){
   const R=stimPregledRedovi();
   if(!R.length){showToast('Najprije klikni Pretraži','info');return;}
@@ -6892,7 +6901,7 @@ function excelStimPregled(){
     ['Djelatnik','Jedinica','Mjesec','Bodovi','%','Stimulacija €','Stim. neoporezivo €','Stim. oporezivo €','Kvartalni dodatak €','Kv. neoporezivo €','Kv. oporezivo €','Kv. oporezivo −16,5 % €','Mjesečni dodatak 200/100 €','Ukupno €','Neopor. kumulativ (od 1.200 €) €'],
     ...R.map(r=>[r.ime,r.jed,MJ_HR[r.mj-1],r.bod,r.posto,r2(r.stim),r2(r.neop),r2(r.opor),r2(r.bol),r2(r.boln),r2(r.bolo),r2(r.bruto2),r2(r.dmj),r2(r.uk),r2(r.kum)])];
   const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:26},{wch:26},{wch:11},{wch:8},{wch:6},{wch:12},{wch:13},{wch:12},{wch:14},{wch:13},{wch:12},{wch:10},{wch:14},{wch:11},{wch:12}];
-  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Stimulacije');
+  const wb=XLSX.utils.book_new(); xlsxEurStupci(ws); XLSX.utils.book_append_sheet(wb,ws,'Stimulacije');
   XLSX.writeFile(wb,`Stimulacije_${N.god}_${N.mj.replace(/\s+/g,'_')}.xlsx`);
 }
 
@@ -7554,7 +7563,7 @@ function excelDodataka(){
     ...f.map((d,i)=>[i+1,d.sifra||'',d.prez,d.ime,jN(gAJ(d.id,R.gR,R.mR)),(R.rez[d.id]||{}).razlog||'',R.iznosi[d.id]||0]),
     [],['','','','','','UKUPNO',f.reduce((a,d)=>a+(R.iznosi[d.id]||0),0)]];
   const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:6},{wch:8},{wch:18},{wch:14},{wch:30},{wch:45},{wch:10}];
-  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Dodaci');
+  const wb=XLSX.utils.book_new(); xlsxEurStupci(ws); XLSX.utils.book_append_sheet(wb,ws,'Dodaci');
   XLSX.writeFile(wb,`Dodaci_${R.vrsta==='233'?'233':'mjesecni'}_${R.god}_${String(R.mj).padStart(2,'0')}.xlsx`);
 }
 async function spremiDodatke(){
