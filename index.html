@@ -49,6 +49,9 @@ body{font-family:"Segoe UI",system-ui,sans-serif;font-size:13px;background:var(-
 .ni.active{background:var(--blue-lt);color:var(--blue);border-left-color:var(--blue);font-weight:600}
 .ni i{font-size:15px;flex-shrink:0}
 .page{display:none}.page.active{display:block}
+tr.cit-red>td{background:#fff3c4!important;outline:2px solid #e6a700;outline-offset:-2px}
+#cit-panel{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:900;background:#2c1d12;color:#fff;border-radius:10px;padding:9px 14px;font-size:12.5px;box-shadow:0 4px 16px rgba(0,0,0,.3);display:flex;gap:12px;align-items:center;max-width:94vw}
+#cit-panel b{color:#ffd36b}#cit-panel button{background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px}
 .ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.25rem;gap:1rem}
 .pt{font-size:16px;font-weight:700}.ps{font-size:12px;color:var(--text2);margin-top:2px}
 .phr{display:flex;gap:8px;flex-shrink:0;align-items:center}
@@ -369,7 +372,7 @@ select{cursor:pointer}
         <div class="tbav" id="tAv"></div>
         <div><div style="font-weight:600;font-size:12px" id="tN"></div><div style="font-size:10px;opacity:.65" id="tR"></div></div>
       </div>
-      <button class="btb" onclick="otvoriPomoc()" title="Upute za rad – za ovu stranicu" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-help"></i> ?</button><button class="btb" onclick="openChangePwd()" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-key"></i> Lozinka</button><button class="btb" onclick="doLogout()"><i class="ti ti-logout"></i> Odjava</button>
+      <button class="btb" id="btn-citaj" onclick="citajTablicu()" title="Čitaj tablicu naglas: Enter = sljedeći red, Backspace = prethodni, R = ponovi, Esc = kraj" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-volume"></i></button><button class="btb" onclick="otvoriPomoc()" title="Upute za rad – za ovu stranicu" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-help"></i> ?</button><button class="btb" onclick="openChangePwd()" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-key"></i> Lozinka</button><button class="btb" onclick="doLogout()"><i class="ti ti-logout"></i> Odjava</button>
     </div>
   </div>
   <div id="sb-config-banner" style="display:none">
@@ -6186,6 +6189,7 @@ const UPUTE=[
   <p><b>Mjesečni dodatak</b> obračunava se 1. u mjesecu za prethodni mjesec, prema broju radnih dana odsutnosti (posebno za 8-satno radno vrijeme i za tržnicu 7/5). Tko je počeo raditi (ili otišao) tijekom mjeseca, radni dani prije zaposlenja (odnosno nakon odlaska) broje se kao odsutnost.</p>
   <ol><li>Odaberite datum obračuna i godinu, kliknite <b>Obračunaj</b>.</li><li>Pregledajte rezultat – uz svakog djelatnika piše razlog (npr. broj dana bolovanja). Filtrima vidite tko je dobio, a tko nije.</li><li><b>Spremi</b> upisuje iznose u stimulacije; <b>Ispis</b> i <b>Excel</b> daju popis.</li></ol>
   <p>Obračun se može napraviti bilo kada, i za ranije mjesece. Iznose i kriterije mijenjate u izborniku <b>Bodovi</b>.</p>`},
+ {k:'citanje',t:'Čitanje tablice naglas',ic:'ti-volume',h:`<p>Gumb <b>🔊</b> gore desno (pored <b>?</b>) čita naglas tablicu na stranici na kojoj ste – red po red.</p><ul><li><b>Enter</b> (ili strelica dolje) – čita sljedeći red; red se označi žuto.</li><li><b>Backspace</b> (ili strelica gore) – vraća na prethodni red.</li><li><b>R</b> – ponovi isti red.</li><li><b>Esc</b> ili ponovni klik na 🔊 – kraj čitanja.</li></ul><p>Čita se naziv stupca i vrijednost, npr. „djelatnik: Barić Krešimir. stimulacija: 2.837,12 eura”. Prazna polja se preskaču. Za hrvatski izgovor na računalu treba biti instaliran hrvatski glas (Windows: Postavke → Vrijeme i jezik → Govor → Dodaj glasove → Hrvatski).</p>`},
  {k:'prehrana',t:'Trošak prehrane',ic:'ti-tools-kitchen-2',h:`<p>Stranica <b>Trošak prehrane</b> (obračun plaća, direktor, admin) za odabrani mjesec rada pokazuje tko ima pravo i koliko. Sada je pravilo <b>100 € neoporezivo</b>, a dovoljan je <b>1 dan rada</b> u mjesecu.</p><ul><li>Iznos, najmanji broj dana, način (puni iznos ili razmjerno danima rada) i što se broji kao dan rada mijenja se u <b>Bodovima</b> → kartica Trošak prehrane, s mjesecom od kojeg vrijedi.</li><li>Tko nema pravo (npr. direktor), označi se kod djelatnika kvačicom „Nema pravo na trošak prehrane”.</li><li>Popis se može ispisati ili preuzeti u Excelu za unos u plaće.</li></ul>`},
  {k:'prijevoz',t:'Prijevoz',ic:'ti-bus',h:`
   <p>Za svakog djelatnika upisuje se <b>dnevni iznos</b> prijevoza; kvačica <b>Dvokratno</b> znači 2 karte dnevno. Promjena se sprema odmah.</p>
@@ -6257,6 +6261,83 @@ function renderUpute(){
     ||'<div class="empty"><i class="ti ti-search"></i><p>Ništa nije pronađeno</p></div>';
 }
 function uputeIdi(k){ const e=document.getElementById('upute-'+k); if(e){ e.scrollIntoView({behavior:'smooth',block:'start'}); e.style.boxShadow='0 0 0 2px var(--blue)'; setTimeout(()=>e.style.boxShadow='',1600);} }
+// ── Čitanje tablice naglas (Enter = sljedeći red, Backspace = prethodni, R = ponovi, Esc = kraj) ──
+window._cit=null;
+function citGlas(){
+  const v=(window.speechSynthesis?.getVoices()||[]);
+  return v.find(x=>/^hr/i.test(x.lang))||v.find(x=>/croat|hrvat/i.test(x.name))||null;
+}
+function citTablice(){
+  const pg=document.querySelector('.page.active')||document;
+  const vid=[...pg.querySelectorAll('table')].filter(t=>t.offsetParent!==null&&t.querySelector('tbody tr'));
+  // ako je otvoren prozor (modal), čitaj tablicu iz njega
+  const mo=[...document.querySelectorAll('.mo.open table,.mo.show table')].filter(t=>t.offsetParent!==null&&t.querySelector('tbody tr'));
+  const sve=mo.length?mo:vid;
+  return sve.sort((a,b)=>b.querySelectorAll('tbody tr').length-a.querySelectorAll('tbody tr').length)[0]||null;
+}
+function citTekstReda(tab,tr){
+  const hd=[...(tab.querySelector('thead tr:last-child')||tab.querySelector('tr')).children].map(th=>th.innerText.replace(/\s+/g,' ').trim());
+  let i=0; const dijelovi=[];
+  [...tr.children].forEach(td=>{
+    const span=parseInt(td.getAttribute('colspan'))||1; let v='';
+    const inp=td.querySelector('input:not([type=checkbox]),select'); const chk=td.querySelector('input[type=checkbox]');
+    if(inp) v=inp.tagName==='SELECT'?(inp.selectedOptions[0]?.text||''):inp.value; else if(chk) v=chk.checked?'da':''; else v=td.innerText;
+    v=(v||'').replace(/\s+/g,' ').trim();
+    const n=span>1?'':(hd[i]||''); i+=span;
+    if(!v||/^[–\-—·]+$/.test(v)||/^#$/.test(n)) return;
+    if(/^\d+\.$/.test(v)&&(!n||/^(#|r\.?\s*br)/i.test(n))) return;
+    v=v.replace(/€/g,' eura').replace(/\bh\b/g,' sati').replace(/%/g,' posto');
+    const nn=citKratice(n);
+    dijelovi.push(nn&&nn.toLowerCase()!==v.toLowerCase()?`${nn}: ${v}`:v);
+  });
+  return dijelovi.join('. ');
+}
+function citKratice(n){
+  let s=' '+(n||'').toLowerCase()+' ';
+  [[/−\s*16,5\s*%/g,'umanjeno za 16,5 posto'],[/\bneopor\.?/g,'neoporezivo'],[/\bopor\.?/g,'oporezivo'],[/\bstim\.\s*/g,'stimulacija '],[/\bkv\.\s*/g,'kvartalni '],
+   [/\bmj\.\s*/g,'mjeseci '],[/\bbr\.\s*/g,'broj '],[/\bpoč\.\s*/g,'početak '],[/\bukup\.\s*/g,'ukupno '],[/\bsat\.\s*/g,'sati '],[/\bdj\.\s*/g,'djelatnik '],[/\s€\s/g,' eura '],[/%/g,' posto'],[/[()]/g,' ']].forEach(([r,z])=>{s=s.replace(r,z);});
+  return s.replace(/\s+/g,' ').trim();
+}
+function citGovori(t){
+  const s=window.speechSynthesis; if(!s) return; s.cancel();
+  const u=new SpeechSynthesisUtterance(t); const g=citGlas(); if(g) u.voice=g; u.lang=g?.lang||'hr-HR'; u.rate=1.0; s.speak(u);
+}
+function citPokazi(){
+  const C=window._cit; if(!C) return;
+  C.redovi.forEach(r=>r.classList.remove('cit-red'));
+  const tr=C.redovi[C.i]; if(!tr) return;
+  tr.classList.add('cit-red'); tr.scrollIntoView({block:'center',behavior:'smooth'});
+  document.getElementById('cit-info').innerHTML=`Red <b>${C.i+1}</b> / ${C.redovi.length}`;
+  citGovori(citTekstReda(C.tab,tr));
+}
+function citajTablicu(){
+  if(window._cit){ citKraj(); return; }
+  if(!window.speechSynthesis){ showToast('Ovaj preglednik ne podržava čitanje naglas','error'); return; }
+  const tab=citTablice(); if(!tab){ showToast('Na ovoj stranici nema tablice za čitanje','info'); return; }
+  const redovi=[...tab.querySelectorAll('tbody tr, tfoot tr')].filter(r=>r.offsetParent!==null&&r.innerText.trim());
+  if(!redovi.length){ showToast('Tablica je prazna','info'); return; }
+  window._cit={tab,redovi,i:0};
+  let p=document.getElementById('cit-panel'); if(!p){ p=document.createElement('div'); p.id='cit-panel'; document.body.appendChild(p); }
+  p.innerHTML=`<i class="ti ti-volume"></i> <span id="cit-info"></span><span style="opacity:.8"><b>Enter</b> sljedeći · <b>Backspace</b> prethodni · <b>R</b> ponovi · <b>Esc</b> kraj</span><button onclick="citKraj()">✕</button>`;
+  p.style.display='flex';
+  if(!citGlas()) setTimeout(()=>{ if(!citGlas()) showToast('Na računalu nije instaliran hrvatski glas – čita se zadanim glasom. Windows: Postavke → Vrijeme i jezik → Govor → Dodaj glasove → Hrvatski','info'); },600);
+  citGovori(`Čitam tablicu, ${redovi.length} redaka.`);
+  setTimeout(citPokazi,50);
+}
+function citKraj(){
+  const C=window._cit; if(C) C.redovi.forEach(r=>r.classList.remove('cit-red'));
+  window._cit=null; window.speechSynthesis?.cancel(); const p=document.getElementById('cit-panel'); if(p) p.style.display='none';
+}
+document.addEventListener('keydown',e=>{
+  const C=window._cit; if(!C) return;
+  const t=e.target, uPolju=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
+  if(e.key==='Escape'){ e.preventDefault(); citKraj(); return; }
+  if(uPolju) return;
+  if(e.key==='Enter'||e.key==='ArrowDown'){ e.preventDefault(); if(C.i<C.redovi.length-1){ C.i++; citPokazi(); } else citGovori('Kraj tablice.'); }
+  else if(e.key==='Backspace'||e.key==='ArrowUp'){ e.preventDefault(); if(C.i>0){ C.i--; citPokazi(); } else citGovori('Prvi red.'); }
+  else if(e.key==='r'||e.key==='R'){ e.preventDefault(); citPokazi(); }
+});
+if(window.speechSynthesis) speechSynthesis.onvoiceschanged=()=>{};
 function otvoriPomoc(){
   const ak=document.querySelector('.page.active')?.id?.replace('page-','')||'';
   sP('upute');
@@ -6798,7 +6879,7 @@ function setupStimKumulativ(){
   ['stk-mj-od','stk-mj-do'].forEach(id=>{const e=document.getElementById(id); if(e&&!e.options.length) e.innerHTML=mo;});
   const py=document.getElementById('stk-py');
   if(py&&py.options.length<2){ py.innerHTML='<option value="">– razdoblje –</option>'+YEARS.concat([YEARS[YEARS.length-1]+1]).filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<option value="${v}">${v}</option>`).join('');
-    const t=new Date(); py.value=String(isplGod(t.getFullYear(),t.getMonth()+1)); stkGodinaIsplate(true); }
+    const t=new Date(), pm=new Date(t.getFullYear(),t.getMonth()-1,1); py.value=String(isplGod(pm.getFullYear(),pm.getMonth()+1)); stkGodinaIsplate(true); }  // zadnji završeni mjesec rada
   const jo=document.getElementById('stk-jed');
   if(jo){const vj=vJ(); jo.innerHTML='<option value="0">Sve jedinice</option>'+DB.jedinice.filter(j=>vj.includes(j.id)).map(j=>`<option value="${j.id}">${hEsc(j.name)}</option>`).join('');}
   stkFilterDjel();
