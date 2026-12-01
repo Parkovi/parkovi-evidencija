@@ -916,6 +916,7 @@ select{cursor:pointer}
                   <option value="11">Studeni</option><option value="12">Prosinac</option>
                 </select>
               </div>
+<div class="fg" style="min-width:170px;margin:0"><label class="fl">Prikaži</label><select id="stim-uf" onchange="stimUnosFiltriraj()"><option value="">Sve djelatnike</option><option value="da">Primili stimulaciju</option><option value="ne">Nisu primili stimulaciju</option></select></div>
               <div style="display:flex;gap:6px;margin-bottom:1px">
                 <button class="btn bp" onclick="obracunajSve()"><i class="ti ti-calculator"></i> Obračunaj i spremi sve</button>
                 <button class="btn bs" onclick="loadStimUnos()"><i class="ti ti-refresh"></i> Osvježi</button>
@@ -967,6 +968,7 @@ select{cursor:pointer}
                   <option value="11">Studeni</option><option value="12">Prosinac</option>
                 </select>
               </div>
+<div class="fg" style="min-width:170px;margin:0"><label class="fl">Prikaži</label><select id="stim-pf" onchange="loadStimPregled()"><option value="">Sve djelatnike</option><option value="da">Primili stimulaciju</option><option value="ne">Nisu primili stimulaciju</option></select></div>
               <button class="btn bp" onclick="loadStimPregled()" style="margin-bottom:1px"><i class="ti ti-search"></i> Pretraži</button>
               <button class="btn bs" onclick="ispisStimPregled()" style="margin-bottom:1px"><i class="ti ti-printer"></i> Ispis / PDF</button>
               <button class="btn btn-excel" onclick="excelStimPregled()" style="margin-bottom:1px"><i class="ti ti-file-spreadsheet"></i> Excel</button>
@@ -984,6 +986,7 @@ select{cursor:pointer}
               <div class="fg" style="margin:0"><label class="fl">Do</label><div style="display:flex;gap:4px"><select id="stk-mj-do"></select><select id="stk-god-do"></select></div></div>
               <div class="fg" style="min-width:200px;margin:0"><label class="fl">Jedinica</label><select id="stk-jed" onchange="stkFilterDjel()"></select></div>
               <div class="fg" style="min-width:180px;margin:0"><label class="fl">Djelatnik</label><select id="stk-djel"></select></div>
+              <div class="fg" style="min-width:170px;margin:0"><label class="fl">Prikaži</label><select id="stk-filt" onchange="loadStimKumulativ()"><option value="">Sve djelatnike</option><option value="da">Primili stimulaciju</option><option value="ne">Nisu primili stimulaciju</option></select></div>
               <button class="btn bp" onclick="loadStimKumulativ()" style="margin-bottom:1px"><i class="ti ti-search"></i> Prikaži</button>
             </div>
             <div style="font-size:12px;color:var(--text2);margin-top:8px"><i class="ti ti-info-circle"></i> Zbroj po djelatniku. Za neoporezivih 1.200 € odaberite <b>godinu isplate</b> (npr. 2026 = rad od prosinca 2025. do studenog 2026., isplata siječanj–prosinac 2026.). Mjesečni dodatak 200/100 € vodi se posebno i ne ulazi u 1.200 €; u aplikaciji je od obračuna u izborniku Dodaci (raniji su samo u programu za plaće).</div>
@@ -4347,6 +4350,7 @@ async function loadStimUnos(){
   el.innerHTML = html;
   // Store data for save
   window._stimBatch = {god, mj, vrijBoda, djels, bodMap, kumMap, existMap, prijMap};
+  stimUnosFiltriraj();
   
   const infoEl = document.getElementById('stim-auto-info');
   if(infoEl) infoEl.innerHTML = '';
@@ -4365,6 +4369,18 @@ function recalcRow(did, bod, kum, vrijBoda){
   if(neopor) neopor.textContent = r.stimNeopor.toFixed(2)+' €';
   if(opor) opor.textContent = r.stimOpor>0 ? r.stimOpor.toFixed(2)+' €' : '–';
   if(ukupno) ukupno.firstChild.textContent = r.iznos.toFixed(2)+' €';
+  stimUnosFiltriraj();
+}
+// Filter na kartici Unos: Svi / Primili stimulaciju / Nisu primili (prema upisanom postotku)
+function stimUnosFiltriraj(){
+  const f=document.getElementById('stim-uf')?.value||''; const B=window._stimBatch; if(!B) return;
+  let n=0;
+  B.djels.forEach(d=>{ const tr=document.getElementById('stim-row-'+d.id); if(!tr) return;
+    const p=parseFloat(document.getElementById('stim-posto-'+d.id)?.value)||0;
+    const vidi=!f||(f==='da'?p>0:p<=0); tr.style.display=vidi?'':'none'; if(vidi) n++; });
+  let inf=document.getElementById('stim-uf-info');
+  if(!inf){ const t=document.querySelector('#stim-unos-table table'); if(t){ t.insertAdjacentHTML('beforebegin','<div id="stim-uf-info" style="padding:6px 8px;font-size:12px;color:var(--text2)"></div>'); inf=document.getElementById('stim-uf-info'); } }
+  if(inf) inf.innerHTML=f?`Prikazano: <strong>${n}</strong> od ${B.djels.length} djelatnika (${f==='da'?'primili stimulaciju':'nisu primili stimulaciju'})`:'';
 }
 
 // ── Batch save ─────────────────────────────────────────────────
@@ -4505,6 +4521,17 @@ function calcStim(bodovi, posto, vrijBoda, kumPrije, dodatakBol, dodatakMj, maxN
 }
 
 // ── Pregled ────────────────────────────────────────────────────
+// Primili / nisu primili stimulaciju. „Nisu primili” uključuje i djelatnike bez ikakvog zapisa (prazan red).
+function stimFiltrirajRedove(data,f,opseg,mj){
+  if(!f) return data;
+  const st=r=>parseFloat(r.iznos_stimulacije)||0;
+  if(f==='da') return data.filter(r=>st(r)>0);
+  const sum={}; data.forEach(r=>{ sum[r.djelatnik_id]=(sum[r.djelatnik_id]||0)+st(r); });
+  const out=data.filter(r=>!(sum[r.djelatnik_id]>0));
+  opseg.filter(d=>d.aktivan&&!(d.id in sum)).sort((a,b)=>a.prez.localeCompare(b.prez)).forEach(d=>out.push({id:null,djelatnik_id:d.id,mjesec:mj||null,godina:null,bodovi:'',stimulacija_posto:0,iznos_stimulacije:0,iznos_neoporezivo:0,iznos_oporezivo:0,kumulativ_neoporezivo:0,_prazan:true}));
+  const ime=r=>{const d=DB.djelatnici.find(x=>x.id===r.djelatnik_id); return d?dF(d):'';};
+  return out.sort((x,y)=>ime(x).localeCompare(ime(y))||(x.mjesec||0)-(y.mjesec||0));
+}
 async function loadStimPregled(){
   const jid  = parseInt(document.getElementById('stim-pj')?.value)||0;
   const did  = parseInt(document.getElementById('stim-pd')?.value)||0;
@@ -4526,8 +4553,9 @@ async function loadStimPregled(){
       if(ids.length) q = q.in('djelatnik_id',ids);
     }
     return q.order('djelatnik_id').order('mjesec'); };
-    const {data,error} = await sbSve(mkQ,true);
+    let {data,error} = await sbSve(mkQ,true);
     if(error) throw error;
+    data=stimFiltrirajRedove(data||[], document.getElementById('stim-pf')?.value||'', did?DB.djelatnici.filter(d=>d.id===did):DB.djelatnici.filter(d=>(jid?d.jid===jid:vJ().includes(d.jid))), mj);
     if(!data||!data.length){
       window._stimPregled = [];
       el.innerHTML='<div class="empty"><p>Nema podataka za odabrane filtere</p></div>';return;
@@ -4574,7 +4602,7 @@ function renderStimPregled(data){
     totNeopor+=neopor+bolN; totOpor+=opor+bolO; totBruto2+=bruto2; totMj+=mjDod;
     html+=`<tr style="border-bottom:1px solid var(--border)">
       <td style="padding:6px 8px;font-weight:500">${d?dF(d):'–'}</td>
-      <td style="padding:6px 8px;text-align:center">${MN[r.mjesec-1]}</td>
+      <td style="padding:6px 8px;text-align:center">${r.mjesec?MN[r.mjesec-1]:'–'}</td>
       <td style="padding:6px 8px;text-align:right">${r.bodovi}</td>
       <td style="padding:6px 8px;text-align:right">${r.stimulacija_posto}%</td>
       <td style="padding:6px 8px;text-align:right">${stim.toFixed(2)} €</td>
@@ -4586,7 +4614,7 @@ function renderStimPregled(data){
       <td style="padding:6px 8px;text-align:right;color:#e67e22;font-weight:700">${bruto2>0?bruto2.toFixed(2)+' €':'–'}</td>
       <td style="padding:6px 8px;text-align:right">${mjDod>0?mjDod.toFixed(2)+' €':'–'}</td>
       <td style="padding:6px 8px;text-align:right;font-size:11px;color:var(--text2)">${kumul.toFixed(2)} €</td>
-      <td style="padding:6px 8px"><button class="btn bsm bd" onclick="delStimRow(${r.id})"><i class="ti ti-trash"></i></button></td>
+      <td style="padding:6px 8px">${r.id?`<button class="btn bsm bd" onclick="delStimRow(${r.id})"><i class="ti ti-trash"></i></button>`:''}</td>
     </tr>`;
   });
 
@@ -6276,6 +6304,16 @@ function citTablice(){
   const sve=mo.length?mo:vid;
   return sve.sort((a,b)=>b.querySelectorAll('tbody tr').length-a.querySelectorAll('tbody tr').length)[0]||null;
 }
+function citBrojevi(v){
+  // iznosi: "1.033,50 €" → "1033 eura i 50 centi", "0,00 €" → "nula eura" (inače glas čita 0,00 kao vrijeme)
+  v=v.replace(/(-?)(\d{1,3}(?:\.\d{3})+|\d+),(\d{1,2})\s*€/g,(m,z,a,c)=>{ a=a.replace(/\./g,''); const e=(+a===0?'nula':a); const ct=+c.padEnd(2,'0');
+    return (z?'minus ':'')+e+' eura'+(ct?' i '+ct+' centi':''); });
+  v=v.replace(/(\d+(?:\.\d{3})*)\s*€/g,(m,a)=>(+a.replace(/\./g,'')===0?'nula':a.replace(/\./g,''))+' eura');
+  v=v.replace(/€/g,' eura');
+  // ostali decimalni brojevi: "7,50" → "7 zarez 5", "0,00" → "nula"
+  v=v.replace(/(\d+(?:\.\d{3})*),(\d+)/g,(m,a,c)=>{ a=a.replace(/\./g,''); c=c.replace(/0+$/,''); return (+a===0&&!c?'nula':a)+(c?' zarez '+c:''); });
+  return v.replace(/(\d)\s*h\b/g,'$1 sati').replace(/\bh\b/g,' sati').replace(/%/g,' posto');
+}
 function citTekstReda(tab,tr){
   const hd=[...(tab.querySelector('thead tr:last-child')||tab.querySelector('tr')).children].map(th=>th.innerText.replace(/\s+/g,' ').trim());
   let i=0; const dijelovi=[];
@@ -6288,7 +6326,7 @@ function citTekstReda(tab,tr){
     const odb=window._cit?.odabir; if(odb&&odb.length&&n&&!odb.includes(n)) return;
     if(!v||/^[–\-—·]+$/.test(v)||/^#$/.test(n)) return;
     if(/^\d+\.$/.test(v)&&(!n||/^(#|r\.?\s*br)/i.test(n))) return;
-    v=v.replace(/€/g,' eura').replace(/\bh\b/g,' sati').replace(/%/g,' posto');
+    v=citBrojevi(v);
     const nn=citKratice(n);
     dijelovi.push(nn&&nn.toLowerCase()!==v.toLowerCase()?`${nn}: ${v}`:v);
   });
@@ -6945,11 +6983,13 @@ async function loadStimKumulativ(){
       a.opor+=n(r.iznos_oporezivo)+n(r.dodatak_bol_oporezivo);   // 200/100 € vodi se posebno
       a.uk+=n(r.iznos_stimulacije)+n(r.dodatak_bolovanje)+n(r.dodatak_mjesecni);
     });
-    const lista=Object.entries(agg).map(([k,a])=>{const d=DB.djelatnici.find(x=>x.id===parseInt(k)); return {d,ime:d?dF(d):'#'+k,jed:d?jN(d.jid):'',...a};})
-      .sort((a,b)=>b.uk-a.uk);
+    const fK=document.getElementById('stk-filt')?.value||'';
+    if(fK==='ne') (did?DB.djelatnici.filter(d=>d.id===did):DB.djelatnici.filter(d=>dozvoljeni.has(d.id)&&d.aktivan)).forEach(d=>{ if(!agg[d.id]) agg[d.id]={mj:0,stim:0,sn:0,so:0,bol:0,bn:0,bo:0,b2:0,neop:0,opor:0,dmj:0,uk:0}; });
+    const lista=Object.entries(agg).filter(([k,a])=>!fK||(fK==='da'?a.stim>0:!(a.stim>0))).map(([k,a])=>{const d=DB.djelatnici.find(x=>x.id===parseInt(k)); return {d,ime:d?dF(d):'#'+k,jed:d?jN(d.jid):'',...a};})
+      .sort((a,b)=>b.uk-a.uk||a.ime.localeCompare(b.ime));
     const pyS=parseInt(document.getElementById('stk-py')?.value)||0;
-    window._stkExport={lista,raspon:`${MJ_HR[mOd-1]} ${gOd} – ${MJ_HR[mDo-1]} ${gDo}`+(pyS?` (godina isplate ${pyS})`:'')};
-    if(!lista.length){el.innerHTML='<div class="empty"><p>Nema isplaćenih stimulacija u tom razdoblju</p></div>';return;}
+    window._stkExport={lista,raspon:`${MJ_HR[mOd-1]} ${gOd} – ${MJ_HR[mDo-1]} ${gDo}`+(pyS?` (godina isplate ${pyS})`:'')+(fK?(fK==='da'?' – primili stimulaciju':' – nisu primili stimulaciju'):'')};
+    if(!lista.length){el.innerHTML=`<div class="empty"><p>${fK==='ne'?'Svi djelatnici su u tom razdoblju primili stimulaciju':'Nema isplaćenih stimulacija u tom razdoblju'}</p></div>`;return;}
     const K=['mj','stim','sn','so','bol','bn','bo','b2','neop','opor','dmj','uk'];
     const T=lista.reduce((t,a)=>{K.forEach(k=>t[k]+=a[k]);return t;},Object.fromEntries(K.map(k=>[k,0])));
     const PYsel=parseInt(document.getElementById('stk-py')?.value)||0;
@@ -6991,7 +7031,8 @@ function stimPregledRedovi(){
 function stimPregledNaslov(){
   const sel=id=>{const e=document.getElementById(id); return e?e.options[e.selectedIndex]?.text:'';};
   const mj=parseInt(document.getElementById('stim-pmj')?.value)||0;
-  return {jed:sel('stim-pj'), djel:sel('stim-pd'), god:sel('stim-pgod'), mj:mj?MJ_HR[mj-1]:'Svi mjeseci'};
+  const f=document.getElementById('stim-pf')?.value||'';
+  return {jed:sel('stim-pj')+(f?(f==='da'?' – primili stimulaciju':' – nisu primili stimulaciju'):''), djel:sel('stim-pd'), god:sel('stim-pgod'), mj:mj?MJ_HR[mj-1]:'Svi mjeseci'};
 }
 async function ispisStimPregled(){
   const R=stimPregledRedovi();
@@ -7010,7 +7051,7 @@ async function ispisStimPregled(){
   <div class="sub">Jedinica: <strong>${hEsc(N.jed)}</strong> · Djelatnik: <strong>${hEsc(N.djel)}</strong> · Zapisa: ${R.length}</div>
   <table><thead><tr><th>R.br.</th><th>Djelatnik</th><th>Jedinica</th><th>Mj.</th><th class="r">Bod.</th><th class="r">%</th><th class="r">Stimulacija</th>
   <th class="r">Stim. neopor.</th><th class="r">Stim. opor.</th><th class="r">Kv. dodatak</th><th class="r">Kv. neopor.</th><th class="r">Kv. opor.</th><th class="r">Kv. opor. −16,5 %</th><th class="r">200/100 €</th><th class="r">Ukupno</th><th class="r" title="Iskorišteno od neoporezivih 1.200 € u godini isplate">Neopor. kumul.</th></tr></thead>
-  <tbody>${R.map((r,i)=>`<tr><td>${i+1}.</td><td>${hEsc(r.ime)}</td><td>${hEsc(r.jed)}</td><td>${MJ_HR[r.mj-1]}</td><td class="r">${r.bod??''}</td><td class="r">${r.posto}%</td>
+  <tbody>${R.map((r,i)=>`<tr><td>${i+1}.</td><td>${hEsc(r.ime)}</td><td>${hEsc(r.jed)}</td><td>${r.mj?MJ_HR[r.mj-1]:'–'}</td><td class="r">${r.bod??''}</td><td class="r">${r.posto}%</td>
    <td class="r">${e2(r.stim)}</td><td class="r">${e2(r.neop)}</td><td class="r">${e2(r.opor)}</td><td class="r">${e2(r.bol)}</td><td class="r">${e2(r.boln)}</td><td class="r">${e2(r.bolo)}</td>
    <td class="r">${e2(r.bruto2)}</td><td class="r">${e2(r.dmj)}</td><td class="r"><strong>${e2(r.uk)}</strong></td><td class="r">${e2(r.kum)}</td></tr>`).join('')}</tbody>
   <tfoot><tr><td colspan="6">UKUPNO (€)</td><td class="r">${e2(T.stim)}</td><td class="r">${e2(T.neop)}</td><td class="r">${e2(T.opor)}</td><td class="r">${e2(T.bol)}</td><td class="r">${e2(T.boln)}</td><td class="r">${e2(T.bolo)}</td><td class="r">${e2(T.bruto2)}</td><td class="r">${e2(T.dmj)}</td><td class="r">${e2(T.uk)}</td><td></td></tr></tfoot></table>
@@ -7031,6 +7072,7 @@ async function stimUnosIzvoz(v){
   const set=(id,val)=>{ const e=document.getElementById(id); if(!e) return; if(![...e.options||[]].some(o=>o.value===String(val))&&e.tagName==='SELECT') e.insertAdjacentHTML('beforeend',`<option value="${val}">${val}</option>`); e.value=String(val); };
   set('stim-pj',document.getElementById('stim-uj')?.value||'0'); set('stim-pd','0');
   set('stim-pgod',document.getElementById('stim-ugod')?.value); set('stim-pmj',document.getElementById('stim-umj')?.value);
+  set('stim-pf',document.getElementById('stim-uf')?.value||'');
   await loadStimPregled();
   if(!stimPregledRedovi().length){ showToast('Za odabrani mjesec nema spremljenog obračuna – najprije kliknite „Obračunaj i spremi sve”','info'); return; }
   if(v==='excel') excelStimPregled(); else ispisStimPregled();
@@ -7042,7 +7084,7 @@ function excelStimPregled(){
   const N=stimPregledNaslov(); const r2=v=>Math.round(v*100)/100;
   const aoa=[[`Obračun stimulacija – ${N.mj} ${N.god} – ${N.jed}`],[],
     ['Djelatnik','Jedinica','Mjesec','Bodovi','%','Stimulacija €','Stim. neoporezivo €','Stim. oporezivo €','Kvartalni dodatak €','Kv. neoporezivo €','Kv. oporezivo €','Kv. oporezivo −16,5 % €','Mjesečni dodatak 200/100 €','Ukupno €','Neopor. kumulativ (od 1.200 €) €'],
-    ...R.map(r=>[r.ime,r.jed,MJ_HR[r.mj-1],r.bod,r.posto,r2(r.stim),r2(r.neop),r2(r.opor),r2(r.bol),r2(r.boln),r2(r.bolo),r2(r.bruto2),r2(r.dmj),r2(r.uk),r2(r.kum)])];
+    ...R.map(r=>[r.ime,r.jed,r.mj?MJ_HR[r.mj-1]:'–',r.bod,r.posto,r2(r.stim),r2(r.neop),r2(r.opor),r2(r.bol),r2(r.boln),r2(r.bolo),r2(r.bruto2),r2(r.dmj),r2(r.uk),r2(r.kum)])];
   const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:26},{wch:26},{wch:11},{wch:8},{wch:6},{wch:12},{wch:13},{wch:12},{wch:14},{wch:13},{wch:12},{wch:10},{wch:14},{wch:11},{wch:12}];
   const wb=XLSX.utils.book_new(); xlsxEurStupci(ws); XLSX.utils.book_append_sheet(wb,ws,'Stimulacije');
   XLSX.writeFile(wb,`Stimulacije_${N.god}_${N.mj.replace(/\s+/g,'_')}.xlsx`);
