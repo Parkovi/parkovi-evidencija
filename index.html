@@ -4325,8 +4325,9 @@ async function loadStimUnos(){
   // Dohvati kumulativ za svakog djelatnika (zadnji zapis prije ovog mjeseca)
   // (godina isplate: prosinac prethodne godine + siječanj…studeni; ovaj mjesec se isplaćuje u ${isplGod(god,mj)}.)
   const PY=isplGod(god,mj), ovajRed=isplRed(god,mj);
-  const {data:kumData} = await SB.from('stimulacije_obracun')
-    .select('djelatnik_id, kumulativ_neoporezivo, godina, mjesec').in('godina',[PY-1,PY]);
+  // sve stranice (Supabase vraća najviše 1000 redaka po upitu – inače kumulativ nedostaje dijelu djelatnika)
+  const {data:kumData} = await sbSve(()=>SB.from('stimulacije_obracun')
+    .select('id, djelatnik_id, kumulativ_neoporezivo, godina, mjesec').in('godina',[PY-1,PY]));
   const kumMap = {}, kumRed={};
   (kumData||[]).filter(k=>isplGod(k.godina,k.mjesec)===PY&&isplRed(k.godina,k.mjesec)<ovajRed).forEach(k=>{
     const r=isplRed(k.godina,k.mjesec); if(kumRed[k.djelatnik_id]==null||r>kumRed[k.djelatnik_id]){kumRed[k.djelatnik_id]=r; kumMap[k.djelatnik_id]=parseFloat(k.kumulativ_neoporezivo)||0;}
