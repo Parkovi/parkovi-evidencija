@@ -812,6 +812,7 @@ select{cursor:pointer}
           <button class="btn bs" onclick="plRekap()"><i class="ti ti-report-money"></i> Rekapitulacija</button>
           <button class="btn bs" onclick="plIspis()"><i class="ti ti-printer"></i> Ispis listića</button>
           <button class="btn bs" onclick="plMailOtvori()"><i class="ti ti-mail"></i> Pošalji e-mailom</button>
+          <button class="btn bs" onclick="plSpremljeniPopis()"><i class="ti ti-archive"></i> Spremljeni obračuni</button>
           <button class="btn bp" onclick="plSpremi()"><i class="ti ti-device-floppy"></i> Spremi obračun</button>
         </div><div id="pl-info"></div></div>
         <div id="pl-tab"></div>
@@ -8540,6 +8541,8 @@ async function plIzracunaj(){
       if(boS>0&&D.boVrsta==='HZZO'&&!hzzoN.length) upoz.push('bolovanje na teret HZZO – upišite iznos naknade HZZO (ručna stavka)');
       return {d,jid,p,D,R,upoz,dodRazlog:dod.rez?.[d.id]?.razlog||'',spremljen:obrM[d.id]||null};
     }).sort((a,b)=>(a.d.sifra||'').localeCompare(b.d.sifra||'',undefined,{numeric:true}));
+    if(Pp.status==='zakljucen'&&!window._plPrisiliIzracun&&(obr.data||[]).some(o=>o.isplata!=null)){ await plUcitajSpremljeni(god,mj); return; }
+    window._plPrisiliIzracun=false;
     window._PL={god,mj,P,Pp,rows};
     renderPlace();
   }catch(err){ el.innerHTML=`<div class="al ald">Greška: ${hEsc(err.message||String(err))}</div>`; console.error(err); }
@@ -8554,13 +8557,20 @@ function renderPlace(){
   const el=document.getElementById('pl-tab'), L=window._PL; if(!el||!L) return;
   const R=plFiltrirani(), S=k=>R.reduce((a,r)=>a+(+r.R[k]||0),0);
   const st=L.Pp.status==='zakljucen';
-  document.getElementById('pl-info').innerHTML=`<div style="font-size:12.5px;line-height:1.6;margin-top:8px">
+  const sp=L.rows.filter(r=>r.spremljen?.isplata!=null), razl=sp.filter(r=>Math.abs(+r.spremljen.isplata-r.R.isplata)>0.005||Math.abs(+r.spremljen.bruto-r.R.brutoUk)>0.005);
+  const zadnje=sp.reduce((a,r)=>!a||r.spremljen.updated_at>a.updated_at?r.spremljen:a,null);
+  const traka=L.spremljeni?`<div class="al alw" style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><i class="ti ti-archive"></i> Prikazan je <b>spremljeni obračun</b> (spremljen ${new Date(L.spremljeni.kad).toLocaleString('hr-HR')}${L.spremljeni.tko?', '+hEsc(L.spremljeni.tko):''}). Ne preračunava se iz evidencije.</span>
+      <button class="btn bs bsm" onclick="window._plPrisiliIzracun=true;plIzracunaj()"><i class="ti ti-refresh"></i> Novi izračun iz evidencije</button></div>`
+    :(zadnje?`<div style="margin-top:6px;font-size:12.5px"><i class="ti ti-archive"></i> Spremljen obračun: ${new Date(zadnje.updated_at).toLocaleString('hr-HR')}${zadnje.updated_by?', '+hEsc(zadnje.updated_by):''} (${sp.length} djelatnika) · ${razl.length?`<b style="color:#b45309">razlika u odnosu na spremljeno kod ${razl.length} djelatnika</b> (označeni <i class="ti ti-arrows-diff"></i>)`:'<span style="color:#15803d">isto kao spremljeno</span>'}
+      · <a href="#" onclick="plUcitajSpremljeni(${L.god},${L.mj});return false">prikaži spremljeni</a></div>`:'<div style="margin-top:6px;font-size:12.5px;color:var(--text2,#666)">Obračun za ovaj mjesec još nije spremljen.</div>');
+  window._plRazl=new Set(razl.map(r=>r.d.id));
+  document.getElementById('pl-info').innerHTML=traka+`<div style="font-size:12.5px;line-height:1.6;margin-top:8px">
     <b>${MJ_NOM[L.mj-1]} ${L.god}.</b> · vrijednost boda ${String(L.P.vb).replace('.',',')} € · fond ${L.P.fond} sati · praznici: ${L.P.praznici.map(d=>d+'.').join(', ')||'nema'}
     ${L.Pp.izBaze?'':' · <span style="color:var(--amber,#b45309)">parametri nisu spremljeni (prijedlog) – provjerite u „Parametri mjeseca”</span>'}
     ${st?' · <span class="bdg bam">zaključen</span>':''}</div>`;
   const red=r=>{ const x=r.R; return `<tr style="border-bottom:1px solid var(--border);cursor:pointer" onclick="plDetalj(${r.d.id})">
     <td style="padding:5px 6px;font-family:monospace">${hEsc(r.d.sifra||'')}</td>
-    <td style="padding:5px 6px;font-weight:600">${hEsc(dF(r.d))}${r.upoz.length?` <i class="ti ti-alert-triangle" style="color:#b45309" title="${hEsc(r.upoz.join(', '))}"></i>`:''}${r.D.boVrsta!=='BOL'&&r.R.sati[r.D.boVrsta]?` <span class="bdg" style="font-size:10px">${({HZZO:'HZZO',KOMP:'komplikacije',PRDO:'porodiljni'})[r.D.boVrsta]}</span>`:''}</td>
+    <td style="padding:5px 6px;font-weight:600">${hEsc(dF(r.d))}${!L.spremljeni&&window._plRazl?.has(r.d.id)?` <i class="ti ti-arrows-diff" style="color:#b45309" title="Razlikuje se od spremljenog: bilo ${plEur(r.spremljen.isplata)} €"></i>`:''}${r.upoz.length?` <i class="ti ti-alert-triangle" style="color:#b45309" title="${hEsc(r.upoz.join(', '))}"></i>`:''}${r.D.boVrsta!=='BOL'&&r.R.sati[r.D.boVrsta]?` <span class="bdg" style="font-size:10px">${({HZZO:'HZZO',KOMP:'komplikacije',PRDO:'porodiljni'})[r.D.boVrsta]}</span>`:''}</td>
     <td style="padding:5px 6px;font-size:11.5px">${hEsc(jN(r.jid))}</td>
     <td style="padding:5px 6px;text-align:right">${plSat(Object.entries(x.sati).filter(([k])=>!['NOC','DVOK'].includes(k)).reduce((a,[,v])=>a+v,0))}</td>
     <td style="padding:5px 6px;text-align:right">${plEur(x.brutoUk)}</td>
@@ -8613,7 +8623,7 @@ const PL_CSS=`.lst{font-family:Arial,sans-serif;font-size:12px;max-width:720px;m
 
 async function plDetalj(id){
   const r=window._PL?.rows.find(x=>x.d.id===id); if(!r) return;
-  const x=r.R, st=window._PL.Pp.status==='zakljucen';
+  const x=r.R, st=window._PL.Pp.status==='zakljucen'||!!window._PL.spremljeni;
   const ruc=[...r.D.fiksniBruto.map(f=>({...f,vrsta:f.izvanOlaksice?'bruto_izvan_olaksice':'bruto'})),...r.D.netoDodaci.filter(n=>n.rucnaId).map(n=>({...n,vrsta:'neto_dodatak'})),...r.D.hzzoNeto.map(n=>({...n,vrsta:'hzzo_neto'})),...r.D.obustave.filter(o=>o.rucnaId).map(o=>({...o,vrsta:'obustava'}))];
   const VR={bruto:'Bruto dodatak',bruto_izvan_olaksice:'Bruto (izvan olakšice MIO)',neto_dodatak:'Neto dodatak',hzzo_neto:'HZZO neto',obustava:'Jednokratna obustava'};
   document.getElementById('pl-mo-body').innerHTML=`<style>${PL_CSS}</style>
@@ -8730,6 +8740,7 @@ async function plZakljucaj(da){
 // ── Spremanje, Excel, ispis ──
 async function plSpremi(){
   const L=window._PL; if(!L) return;
+  if(L.spremljeni){ alert('Prikazan je spremljeni obračun. Za novo spremanje kliknite „Novi izračun iz evidencije”.'); return; }
   if(L.Pp.status==='zakljucen'){ alert('Mjesec je zaključan.'); return; }
   if(!confirm(`Spremiti obračun za ${L.rows.length} djelatnika (${MJ_NOM[L.mj-1]} ${L.god}.)?`)) return;
   const rows=L.rows.map(r=>({godina:L.god,mjesec:L.mj,djelatnik_id:r.d.id,korekcije:r.spremljen?.korekcije||{},ulaz:{...r.D,dani:undefined},rezultat:r.R,
@@ -8860,6 +8871,46 @@ function plRekapIspis(){
   const L=window._PL, w=window.open('','_blank'); if(!w){ alert('Dopustite skočne prozore za ispis.'); return; }
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rekapitulacija ${L.mj}/${L.god}</title><style>${PL_CSS} body{margin:12px}</style></head><body>${plRekapHtml()}</body></html>`);
   w.document.close(); setTimeout(()=>w.print(),400);
+}
+
+
+// ── Spremljeni obračuni ──
+async function plUcitajSpremljeni(god,mj){
+  const el=document.getElementById('pl-tab'); el.innerHTML='<div class="empty"><p>Učitavam spremljeni obračun…</p></div>';
+  try{
+    const [Pp,obr]=await Promise.all([plParametriZa(god,mj),sbSve(()=>SB.from('placa_obracun').select('*').eq('godina',god).eq('mjesec',mj).not('rezultat','is',null)),ucitajDP()]);
+    if(obr.error) throw obr.error;
+    if(!(obr.data||[]).length){ alert('Za taj mjesec nema spremljenog obračuna.'); window._plPrisiliIzracun=true; return plIzracunaj(); }
+    const dp=window._DP, P={god,mj,fond:+Pp.fond_sati,vb:+Pp.vrijednost_boda,praznici:(Pp.praznici||[]).map(Number),mioI:+Pp.mio1,mioII:+Pp.mio2};
+    const rows=obr.data.map(o=>{ const d=DB.djelatnici.find(x=>x.id===o.djelatnik_id)||{id:o.djelatnik_id,sifra:'',ime:'?',prez:'(obrisan djelatnik)'};
+      const D={...(o.ulaz||{}),fiksniBruto:o.ulaz?.fiksniBruto||[],netoDodaci:o.ulaz?.netoDodaci||[],hzzoNeto:o.ulaz?.hzzoNeto||[],obustave:o.ulaz?.obustave||[]};
+      return {d,jid:gAJ(d.id,god,mj),p:dp[d.id]||{},D,R:o.rezultat,upoz:[],dodRazlog:'',spremljen:o}; })
+      .sort((a,b)=>(a.d.sifra||'').localeCompare(b.d.sifra||'',undefined,{numeric:true}));
+    const z=obr.data.reduce((a,o)=>!a||o.updated_at>a.updated_at?o:a,null);
+    window._PL={god,mj,P,Pp,rows,spremljeni:{kad:z.updated_at,tko:z.updated_by}};
+    document.getElementById('pl-god').value=god; document.getElementById('pl-mj').value=mj;
+    renderPlace();
+  }catch(err){ el.innerHTML=`<div class="al ald">Greška: ${hEsc(err.message||String(err))}</div>`; }
+}
+async function plSpremljeniPopis(){
+  const {data,error}=await sbSve(()=>SB.from('placa_obracun').select('id,godina,mjesec,bruto,neto,isplata,status,updated_at,updated_by').not('rezultat','is',null));
+  if(error){ alert(error.message); return; }
+  const {data:par}=await SB.from('placa_parametri').select('godina,mjesec,status');
+  const M={}; (data||[]).forEach(o=>{ const k=o.godina*100+o.mjesec; const m=M[k]||(M[k]={god:o.godina,mj:o.mjesec,n:0,bruto:0,neto:0,isplata:0,kad:'',tko:''});
+    m.n++; m.bruto+=+o.bruto||0; m.neto+=+o.neto||0; m.isplata+=+o.isplata||0; if(o.updated_at>m.kad){ m.kad=o.updated_at; m.tko=o.updated_by||''; } });
+  const L=Object.values(M).sort((a,b)=>(b.god*100+b.mj)-(a.god*100+a.mj));
+  document.getElementById('pl-mo-t').textContent='Spremljeni obračuni plaća';
+  document.getElementById('pl-mo-body').innerHTML=L.length?`<div class="tw"><table style="width:100%;font-size:13px;border-collapse:collapse"><thead><tr style="background:var(--bg3);font-size:11px">
+     <th style="padding:6px;text-align:left">Mjesec</th><th style="padding:6px;text-align:right">Djelatnika</th><th style="padding:6px;text-align:right">Bruto</th><th style="padding:6px;text-align:right">Neto</th><th style="padding:6px;text-align:right">Isplata</th><th style="padding:6px;text-align:left">Spremljeno</th><th style="padding:6px">Status</th><th></th></tr></thead><tbody>
+     ${L.map(m=>{ const z=(par||[]).find(p=>p.godina===m.god&&p.mjesec===m.mj)?.status==='zakljucen'; return `<tr style="border-bottom:1px solid var(--border)">
+       <td style="padding:6px;font-weight:600">${MJ_NOM[m.mj-1]} ${m.god}.</td><td style="padding:6px;text-align:right">${m.n}</td><td style="padding:6px;text-align:right">${plEur(m.bruto)}</td>
+       <td style="padding:6px;text-align:right">${plEur(m.neto)}</td><td style="padding:6px;text-align:right;font-weight:700">${plEur(m.isplata)}</td>
+       <td style="padding:6px;font-size:12px">${new Date(m.kad).toLocaleString('hr-HR')}${m.tko?'<br>'+hEsc(m.tko):''}</td>
+       <td style="padding:6px;text-align:center">${z?'<span class="bdg bam">zaključen</span>':'<span class="bdg">nacrt</span>'}</td>
+       <td style="padding:6px"><button class="btn bp bsm" onclick="closeM('mo-pl');plUcitajSpremljeni(${m.god},${m.mj})"><i class="ti ti-eye"></i> Otvori</button></td></tr>`; }).join('')}</tbody></table></div>`
+    :'<div class="empty"><p>Još nema spremljenih obračuna. Obračun se sprema gumbom „Spremi obračun”.</p></div>';
+  document.getElementById('pl-mo-body').innerHTML+=`<div class="mft"><button class="btn bs" onclick="closeM('mo-pl')">Zatvori</button></div>`;
+  openM('mo-pl');
 }
 
 </script>
