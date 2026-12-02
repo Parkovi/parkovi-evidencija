@@ -7293,7 +7293,12 @@ async function loadObracun(){
     SB.from('evidencija_promjene').select('*').eq('godina',god).eq('mjesec',mj)
   ]);
   const evMap={}; (ev.data||[]).forEach(r=>evMap[r.djelatnik_id]=r.rows_data||[]);
-  const prom=pr.data||[];
+  // u obzir samo izmjene koje su i danas u evidenciji (zapis koji je kasnije obrisan ili prepisan ne prikazuje se)
+  const satiDana=(djId,dan)=>{ const r=(evMap[djId]||[]).find(x=>+x.dan===+dan); const o={}; Object.entries(r?.sati||{}).forEach(([k,v])=>{ if(parseFloat(v)) o[k]=parseFloat(v); }); return o; };
+  const isti=(a,b)=>{ const A={},B={}; Object.entries(a||{}).forEach(([k,v])=>{ if(parseFloat(v)) A[k]=parseFloat(v); }); Object.entries(b||{}).forEach(([k,v])=>{ if(parseFloat(v)) B[k]=parseFloat(v); });
+    const ka=Object.keys(A).sort(), kb=Object.keys(B).sort(); return ka.length===kb.length&&ka.every((k,i)=>k===kb[i]&&A[k]===B[k]); };
+  const zadnja={}; (pr.data||[]).forEach(x=>{ const k=x.djelatnik_id+'-'+x.dan; if(!zadnja[k]||x.vrijeme>zadnja[k].vrijeme) zadnja[k]=x; });
+  const prom=(pr.data||[]).filter(x=>{ const z=zadnja[x.djelatnik_id+'-'+x.dan]; return isti(z.novo,satiDana(x.djelatnik_id,x.dan)); });
   const preMap={}; st.preuzeto.forEach(p=>preMap[p.jedinica_id]=p);
   const zadnjiDan=rows=>Math.max(0,...(rows||[]).filter(r=>r.sati&&Object.values(r.sati).some(v=>parseFloat(v))).map(r=>r.dan));
   const jeds=[...DB.jedinice].sort((a,b)=>(a.sort_order??a.id)-(b.sort_order??b.id)).map(j=>{
@@ -8468,7 +8473,7 @@ async function plParametriZa(god,mj){
   if(data) return {...data, izBaze:true};
   let vb=0.352; try{ const r=await SB.from('stimulacije_parametri').select('godina,mjesec,vrijednost_boda').order('godina',{ascending:false}).order('mjesec',{ascending:false});
     const x=(r.data||[]).find(p=>p.godina*12+p.mjesec<=god*12+mj); if(x) vb=+x.vrijednost_boda; }catch(e){}
-  return {godina:god,mjesec:mj,vrijednost_boda:vb,fond_sati:plFond(god,mj),praznici:plPraznici(god,mj),osobni_odbitak:600,mio1:15,mio2:5,zo:16.5,granica_vise_stope:5000,
+  return {godina:god,mjesec:mj,vrijednost_boda:vb,fond_sati:plFond(god,mj),praznici:plPraznici(god,mj),osobni_odbitak:600,mio1:15,mio2:5,zo:16.5,stim_uz_placu:false,granica_vise_stope:5000,
     mio_olaksica:{donja:700,gornja:1300,max:300,koef:0.5},trznice_nedjeljne_subote:null,status:'otvoren',izBaze:false};
 }
 
@@ -8479,7 +8484,7 @@ async function plIzracunaj(){
   el.innerHTML='<div class="empty"><i class="ti ti-loader-2"></i><p>Učitavam evidenciju i podatke za plaću…</p></div>';
   try{
     const kraj=`${god}-${String(mj).padStart(2,'0')}-${String(dim(god,mj)).padStart(2,'0')}`, poc=`${god}-${String(mj).padStart(2,'0')}-01`;
-    const [Pp, ev, dp, bod, ob, ru, obr, prij] = await Promise.all([
+    const [Pp, ev, dp, bod, ob, ru, obr, prij, stim] = await Promise.all([
       plParametriZa(god,mj),
       sbSve(()=>SB.from('evidencija').select('id,djelatnik_id,rows_data,sums').eq('godina',god).eq('mjesec',mj)),
       ucitajDP(),
@@ -8488,7 +8493,10 @@ async function plIzracunaj(){
       sbSve(()=>SB.from('placa_stavke_rucne').select('*').eq('godina',god).eq('mjesec',mj)),
       sbSve(()=>SB.from('placa_obracun').select('id,djelatnik_id,korekcije,status,bruto,neto,isplata,updated_at').eq('godina',god).eq('mjesec',mj)),
       SB.from('djelatnici_prijevoz').select('*'),
+      sbSve(()=>SB.from('stimulacije_obracun').select('id,djelatnik_id,iznos_neoporezivo,iznos_oporezivo,dodatak_bol_neoporezivo,dodatak_bol_oporezivo,stimulacija_posto').eq('godina',god).eq('mjesec',mj)),
     ]);
+    const stimM={}; if(Pp.stim_uz_placu) (stim.data||[]).forEach(x=>stimM[x.djelatnik_id]=x);
+
     for(const r of [ev,bod,ob,ru,obr]) if(r.error) throw r.error;
     await ucitajPrehPravila(); const PH=prehPravilaZa(god,mj);
     const prMax=+(window.POSTAVKE_TVRTKE?.prijevoz_max??280)||0;
@@ -8518,6 +8526,8 @@ async function plIzracunaj(){
       if(prIz>0) netoDod.push({naziv:'PRIJEVOZ',opis:`${radDana} dana x ${plEur(dn)}${kart===2?' x 2':''}`,iznos:prIz,auto:true});
       if(phIz>0) netoDod.push({naziv:'Troškovi prehrane radnika u paušalnom iznosu',iznos:phIz,auto:true});
       ruc.filter(x=>x.vrsta==='neto_dodatak').forEach(x=>netoDod.push({naziv:x.naziv,opis:x.opis,iznos:+x.iznos,rucnaId:x.id}));
+      const sx=stimM[d.id], stNeo=sx?Math.round(((+sx.iznos_neoporezivo||0)+(+sx.dodatak_bol_neoporezivo||0))*100)/100:0, stOp=sx?Math.round(((+sx.iznos_oporezivo||0)+(+sx.dodatak_bol_oporezivo||0))*100)/100:0;
+      if(stNeo>0) netoDod.push({naziv:'Nagrada za rad (neoporezivo)',opis:sx.stimulacija_posto?plSat(sx.stimulacija_posto)+' %':'',iznos:stNeo,auto:true});
       const obust=[];
       if(+p.sindikat_posto>0) obust.push({naziv:'SSKH',posto:+p.sindikat_posto,vrsta:'sindikat'});
       (ob.data||[]).filter(o=>o.djelatnik_id===d.id&&(!o.vrijedi_od||o.vrijedi_od<=kraj)&&(!o.vrijedi_do||o.vrijedi_do>=poc))
@@ -8529,7 +8539,7 @@ async function plIzracunaj(){
         satiBolPoslodavac:k.satiBolPoslodavac!=null&&k.satiBolPoslodavac!==''?+k.satiBolPoslodavac:null,
         pdPorodiljni:!!k.pdPorodiljni, bezAutoPraznika:!!k.bezAutoPraznika,
         dodatakBruto:Math.round(dodIz*100)/100,
-        fiksniBruto:ruc.filter(x=>x.vrsta==='bruto'||(x.vrsta==='bruto_izvan_olaksice'&&!/^Dodatak bruto/i.test(x.naziv))).map(x=>({naziv:x.naziv,iznos:+x.iznos,izvanOlaksice:x.vrsta==='bruto_izvan_olaksice',rucnaId:x.id})),
+        fiksniBruto:[...(stOp>0?[{naziv:'STIMULACIJA U BRUTTO IZNOSU',iznos:stOp,stim:true}]:[]),...ruc.filter(x=>x.vrsta==='bruto'||(x.vrsta==='bruto_izvan_olaksice'&&!/^Dodatak bruto/i.test(x.naziv))).map(x=>({naziv:x.naziv,iznos:+x.iznos,izvanOlaksice:x.vrsta==='bruto_izvan_olaksice',rucnaId:x.id}))],
         dani:(e.rows_data||[]).map(r=>({dan:+r.dan,sati:r.sati||{}})),
         netoDodaci:netoDod, hzzoNeto:hzzoN.map(x=>({naziv:x.naziv,iznos:+x.iznos,rucnaId:x.id})), obustave:obust};
       const R=PLACA.obracun(P,D);
@@ -8566,6 +8576,7 @@ function renderPlace(){
   window._plRazl=new Set(razl.map(r=>r.d.id));
   document.getElementById('pl-info').innerHTML=traka+`<div style="font-size:12.5px;line-height:1.6;margin-top:8px">
     <b>${MJ_NOM[L.mj-1]} ${L.god}.</b> · vrijednost boda ${String(L.P.vb).replace('.',',')} € · fond ${L.P.fond} sati · praznici: ${L.P.praznici.map(d=>d+'.').join(', ')||'nema'}
+    · stimulacija: ${L.Pp.stim_uz_placu?'<b>uključena</b>':'nije uključena (Parametri mjeseca)'}
     ${L.Pp.izBaze?'':' · <span style="color:var(--amber,#b45309)">parametri nisu spremljeni (prijedlog) – provjerite u „Parametri mjeseca”</span>'}
     ${st?' · <span class="bdg bam">zaključen</span>':''}</div>`;
   const red=r=>{ const x=r.R; return `<tr style="border-bottom:1px solid var(--border);cursor:pointer" onclick="plDetalj(${r.d.id})">
@@ -8624,7 +8635,7 @@ const PL_CSS=`.lst{font-family:Arial,sans-serif;font-size:12px;max-width:720px;m
 async function plDetalj(id){
   const r=window._PL?.rows.find(x=>x.d.id===id); if(!r) return;
   const x=r.R, st=window._PL.Pp.status==='zakljucen'||!!window._PL.spremljeni;
-  const ruc=[...r.D.fiksniBruto.map(f=>({...f,vrsta:f.izvanOlaksice?'bruto_izvan_olaksice':'bruto'})),...r.D.netoDodaci.filter(n=>n.rucnaId).map(n=>({...n,vrsta:'neto_dodatak'})),...r.D.hzzoNeto.map(n=>({...n,vrsta:'hzzo_neto'})),...r.D.obustave.filter(o=>o.rucnaId).map(o=>({...o,vrsta:'obustava'}))];
+  const ruc=[...r.D.fiksniBruto.filter(f=>f.rucnaId).map(f=>({...f,vrsta:f.izvanOlaksice?'bruto_izvan_olaksice':'bruto'})),...r.D.netoDodaci.filter(n=>n.rucnaId).map(n=>({...n,vrsta:'neto_dodatak'})),...r.D.hzzoNeto.map(n=>({...n,vrsta:'hzzo_neto'})),...r.D.obustave.filter(o=>o.rucnaId).map(o=>({...o,vrsta:'obustava'}))];
   const VR={bruto:'Bruto dodatak',bruto_izvan_olaksice:'Bruto (izvan olakšice MIO)',neto_dodatak:'Neto dodatak',hzzo_neto:'HZZO neto',obustava:'Jednokratna obustava'};
   document.getElementById('pl-mo-body').innerHTML=`<style>${PL_CSS}</style>
    <div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px">
@@ -8710,6 +8721,7 @@ async function plParametriOtvori(){
    <div class="bod-sec-t">Olakšica za MIO I. stup (niže plaće)</div>
    <div class="fr c2">${f('plp-od','Do bruto (€) – puna olakšica',ol.donja)}${f('plp-og','Do bruto (€) – nema olakšice iznad',ol.gornja)}</div>
    <div class="fr c2">${f('plp-om','Najveća olakšica (€)',ol.max)}${f('plp-ok','Koeficijent (0,5 × (gornja − bruto))',ol.koef)}</div>
+   <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0 10px"><input type="checkbox" id="plp-stim" style="width:auto" ${p.stim_uz_placu?'checked':''}> Isplati stimulaciju za ovaj mjesec uz plaću (oporezivi dio kao bruto, neoporezivi kao nagrada za rad)</label>
    <div class="fg"><label class="fl">Napomena</label><input id="plp-nap" value="${hEsc(p.napomena||'')}"></div>
    <div class="mft"><button class="btn bs" onclick="closeM('mo-pl')">Odustani</button>
      <button class="btn bs" onclick="plZakljucaj(${p.status==='zakljucen'?'false':'true'})"><i class="ti ti-lock${p.status==='zakljucen'?'-open':''}"></i> ${p.status==='zakljucen'?'Otključaj mjesec':'Zaključaj mjesec'}</button>
@@ -8721,7 +8733,7 @@ async function plParametriSpremi(){
   const L=window._PL, n=id=>parseFloat(document.getElementById(id).value);
   const row={godina:L.god,mjesec:L.mj,vrijednost_boda:n('plp-vb'),fond_sati:Math.round(n('plp-fond')),praznici:plBrojevi(document.getElementById('plp-pr').value),
     trznice_nedjeljne_subote:(()=>{const a=plBrojevi(document.getElementById('plp-trz').value);return a.length?a:null;})(),
-    osobni_odbitak:n('plp-oo'),granica_vise_stope:n('plp-gr'),mio1:n('plp-m1'),mio2:n('plp-m2'),zo:n('plp-zo'),
+    osobni_odbitak:n('plp-oo'),granica_vise_stope:n('plp-gr'),mio1:n('plp-m1'),mio2:n('plp-m2'),zo:n('plp-zo'),stim_uz_placu:document.getElementById('plp-stim').checked,
     mio_olaksica:{donja:n('plp-od'),gornja:n('plp-og'),max:n('plp-om'),koef:n('plp-ok')},napomena:document.getElementById('plp-nap').value.trim()||null,
     updated_by:CU?.name||null,updated_at:new Date().toISOString()};
   if([row.vrijednost_boda,row.fond_sati,row.osobni_odbitak,row.mio1].some(v=>isNaN(v))){ alert('Provjerite brojeve.'); return; }
