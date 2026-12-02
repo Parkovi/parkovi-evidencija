@@ -1248,6 +1248,11 @@ select{cursor:pointer}
     <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mdbezprij" style="width:auto"> Nema pravo na prijevoz</label>
     <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="mdbezpreh" style="width:auto"> Nema pravo na trošak prehrane</label>
   </div>
+  <div class="fr c2" id="md-placa-sec">
+    <div class="fg"><label class="fl">Koeficijent osobnog odbitka (olakšica)</label><input type="number" id="mdkoef" step="0.01" min="0" max="20" placeholder="npr. 1,00"></div>
+    <div class="fg"><label class="fl">Minuli rad (%)</label><input type="number" id="mdminuli" step="0.01" min="0" max="60" placeholder="npr. 12,50"></div>
+  </div>
+  <div id="md-placa-izv" style="font-size:11px;color:var(--text3);margin:-6px 0 8px"></div>
   <div id="md-bod-sec"></div>
   <div class="mft"><button class="btn bs" onclick="closeM('mo-djel')">Odustani</button><button class="btn bp" onclick="saveDjel()"><i class="ti ti-check"></i> Spremi</button></div>
 </div></div>
@@ -2247,7 +2252,7 @@ function rDjel(){
   const w=document.getElementById("djw");
   if(!djels.length){w.innerHTML=`<div class="empty"><i class="ti ti-users"></i><p>${neak?'Nema neaktivnih djelatnika':'Nema djelatnika'}</p></div>`;return;}
   w.innerHTML=`<div class="card"><div class="tw"><table>
-    <thead><tr><th>#</th><th>Šifra</th><th>Prezime i ime</th><th>Radno mjesto</th><th>Maticna jedinica</th><th>Trenutna jedinica</th><th>OIB</th><th>Zaposlen</th>${canStim()?'<th>Bodovi</th>':''}<th></th></tr></thead>
+    <thead><tr><th>#</th><th>Šifra</th><th>Prezime i ime</th><th>Radno mjesto</th><th>Maticna jedinica</th><th>Trenutna jedinica</th><th>OIB</th><th>Zaposlen</th>${canStim()?'<th>Bodovi</th><th title="Koeficijent osobnog odbitka">Olakšica</th><th>Minuli rad</th>':''}<th></th></tr></thead>
     <tbody>${djels.map((d,i)=>{
       const ne=d.aktivan===false,mj=jN(d.jid),aj=ne?mj:jN(gAJ(d.id)),diff=!ne&&d.jid!==gAJ(d.id);
       const[bg,fg]=avC(d.prez);
@@ -2261,7 +2266,7 @@ function rDjel(){
         <td>${diff?'<span class="bdg bam">'+aj+'</span>':aj}</td>
         <td style="font-family:monospace;font-size:11.5px">${d.oib||"-"}</td>
         <td style="font-size:11.5px">${d.dat||"-"}</td>
-        ${canStim()?`<td>${bodCelija(d.id)}</td>`:''}
+        ${canStim()?`<td>${bodCelija(d.id)}</td><td style="text-align:center">${d.koef!=null?d.koef.toFixed(2).replace('.',','):'–'}</td><td style="text-align:center">${d.minuli!=null?d.minuli.toFixed(2).replace('.',',')+' %':'–'}</td>`:''}
         <td><div style="display:flex;gap:4px">
           ${smijeUredjivatiDjelatnike()?`<button class="btn bsm bp" onclick="openEditDjel(${d.id})" title="Uredi" style="gap:4px;padding:4px 10px"><i class="ti ti-edit" style="font-size:15px"></i> Uredi</button>
           ${ne?'':`<button class="btn bsm bs" onclick="openAddRasp(${d.id})" title="Premjesti u drugu jedinicu" style="padding:4px 8px"><i class="ti ti-arrows-transfer-up" style="font-size:15px"></i></button>`}`:''}
@@ -2273,7 +2278,7 @@ function rDjel(){
 }
 function openAddDjel(){
   eDj=null;document.getElementById("mdt").textContent="Dodaj djelatnika";
-  ["mdp","mdi","mdoib","mddat","mdrm","mdnap","mdsif"].forEach(id=>document.getElementById(id).value="");
+  ["mdp","mdi","mdoib","mddat","mdrm","mdnap","mdsif","mdkoef","mdminuli"].forEach(id=>document.getElementById(id).value=""); document.getElementById("md-placa-sec").style.display=canStim()?"":"none"; document.getElementById("md-placa-izv").textContent="";
   document.getElementById("mdpoc").value="07:00";document.getElementById("mdkraj").value="15:00";
   const vj=vJU();document.getElementById("mdj").innerHTML=DB.jedinice.filter(j=>vj.includes(j.id)).map(j=>`<option value="${j.id}">${j.name}</option>`).join("");
   document.getElementById("mda").innerHTML="";renderBodSekcija(null,'md-bod-sec');openM("mo-djel");
@@ -2287,6 +2292,9 @@ function openEditDjel(id){
   document.getElementById("mdkraj").value=d.kraj||"15:00";document.getElementById("mdnap").value=d.nap||"";
   document.getElementById("mdsif").value=d.sifra||"";
   document.getElementById("mdbezdod").checked=!!d.bezDod; document.getElementById("mdbezprij").checked=!!d.bezPrij; document.getElementById("mdbezpreh").checked=!!d.bezPreh;
+  document.getElementById("mdkoef").value=d.koef??""; document.getElementById("mdminuli").value=d.minuli??"";
+  document.getElementById("md-placa-sec").style.display=canStim()?'':'none';
+  document.getElementById("md-placa-izv").textContent=canStim()&&d.placaIzvor?('Izvor: '+d.placaIzvor+(d.minuli!=null?' · minuli rad je izračunat iz iznosa u plaći (provjerite)':'')):'';
   const vj=vJU();const sel=document.getElementById("mdj");
   sel.innerHTML=DB.jedinice.filter(j=>vj.includes(j.id)).map(j=>`<option value="${j.id}">${j.name}</option>`).join("");
   sel.value=d.jid;document.getElementById("mda").innerHTML="";renderBodSekcija(id,'md-bod-sec');openM("mo-djel");
@@ -2296,10 +2304,15 @@ async function saveDjel(){
   const jid=parseInt(document.getElementById("mdj").value);
   if(!prez||!ime||!jid){document.getElementById("mda").innerHTML='<div class="al ald"><i class="ti ti-alert-circle"></i> Prezime, ime i jedinica su obavezni!</div>';return;}
   const obj={sifra:document.getElementById("mdsif").value.trim(),prez,ime,oib:document.getElementById("mdoib").value.trim(),dat:document.getElementById("mddat").value.trim(),jid,rm:document.getElementById("mdrm").value.trim(),poc:document.getElementById("mdpoc").value,kraj:document.getElementById("mdkraj").value,nap:document.getElementById("mdnap").value.trim()};
+  const kv=document.getElementById("mdkoef")?.value, mv=document.getElementById("mdminuli")?.value;
+  obj.koef=kv===''||kv==null?null:parseFloat(kv); obj.minuli=mv===''||mv==null?null:parseFloat(mv);
   obj.bezDod=!!document.getElementById("mdbezdod")?.checked; obj.bezPrij=!!document.getElementById("mdbezprij")?.checked; obj.bezPreh=!!document.getElementById("mdbezpreh")?.checked;
   if(isLive()){
     const row={sifra:obj.sifra||null,prezime:obj.prez,ime:obj.ime,oib:obj.oib||null,datum_zap:obj.dat||null,jedinica_id:obj.jid,
       radno_mjesto:obj.rm||null,poc_rada:obj.poc,kraj_rada:obj.kraj,napomena:obj.nap||null,bez_dodataka:obj.bezDod,bez_prijevoza:obj.bezPrij,bez_prehrane:obj.bezPreh};
+    if(canStim()){ row.koef_odbitka=obj.koef; row.minuli_rad_posto=obj.minuli;
+      const st=eDj?DB.djelatnici.find(x=>x.id===eDj):null;
+      if(!st||st.koef!==obj.koef||st.minuli!==obj.minuli) row.placa_podaci_izvor='Ručno upisao '+(CU?.name||'')+' '+new Date().toLocaleDateString('hr-HR'); }
     const res=eDj?await SB.from('djelatnici').update(row).eq('id',eDj).select():await SB.from('djelatnici').insert({...row,aktivan:true}).select();
     if(res.error||!res.data?.length){document.getElementById("mda").innerHTML=`<div class="al ald"><i class="ti ti-alert-circle"></i> Nije spremljeno: ${hEsc(res.error?.message||'nemate ovlast (djelatnike uređuju administrator i Obračun plaće)')}</div>`;return;}
     if(!eDj){ obj.id=res.data[0].id;
@@ -3870,7 +3883,7 @@ function isLive(){ return SB_MODE === 'live' && SB !== null; }
 
 // Map DB rows -> app format
 function mapJedinica(r){ return {id:r.id, name:r.name, tip:r.tip||'', parentId:r.parent_id, desc:r.desc_||''}; }
-function mapDjelatnik(r){ return {id:r.id, sifra:r.sifra||'', prez:r.prezime, ime:r.ime, oib:r.oib||'', dat:r.datum_zap||'', jid:r.jedinica_id, rm:r.radno_mjesto||'', poc:r.poc_rada||'07:00', kraj:r.kraj_rada||'15:00', nap:r.napomena||'', aktivan:r.aktivan!==false, odlazak:r.datum_odlaska||'', bezDod:r.bez_dodataka===true, bezPrij:r.bez_prijevoza===true, bezPreh:r.bez_prehrane===true}; }
+function mapDjelatnik(r){ return {id:r.id, sifra:r.sifra||'', prez:r.prezime, ime:r.ime, oib:r.oib||'', dat:r.datum_zap||'', jid:r.jedinica_id, rm:r.radno_mjesto||'', poc:r.poc_rada||'07:00', kraj:r.kraj_rada||'15:00', nap:r.napomena||'', aktivan:r.aktivan!==false, odlazak:r.datum_odlaska||'', bezDod:r.bez_dodataka===true, bezPrij:r.bez_prijevoza===true, bezPreh:r.bez_prehrane===true, koef:r.koef_odbitka!=null?+r.koef_odbitka:null, minuli:r.minuli_rad_posto!=null?+r.minuli_rad_posto:null, placaIzvor:r.placa_podaci_izvor||''}; }
 function mapVrsta(r){ return {id:r.id, name:r.name, code:r.code, short:r.short, boja:r.boja, kat:r.kat, hzz:r.hzz, sort_order:r.sort_order}; }
 function mapRaspored(r){ return {id:r.id, djid:r.djelatnik_id, jid:r.jedinica_id, od:r.od, do:r.do_||'', nap:r.napomena||''}; }
 
