@@ -136,7 +136,7 @@ tr:hover td{background:var(--bg3)}
 .req{color:var(--red)}
 input,select,textarea{width:100%;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--r);font-size:12.5px;background:var(--bg2);color:var(--text);font-family:inherit;transition:border-color .12s}
 /* upisani podatak podebljan (prazno polje s placeholderom ostaje obično) */
-input:not([type=checkbox]):not([type=radio]):not([type=range]):not(:placeholder-shown),textarea:not(:placeholder-shown){font-weight:700}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=date]):not([type=month]):not(:placeholder-shown),textarea:not(:placeholder-shown){font-weight:700}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(138,90,51,.15)}
 input[type=color]{padding:3px;height:32px;cursor:pointer}
 select{cursor:pointer}
@@ -1303,6 +1303,24 @@ select{cursor:pointer}
     </div>
   </div>
   <div id="md-placa-izv" style="font-size:11px;color:var(--text3);margin:-6px 0 8px"></div>
+  <details id="md-kadr-sec" style="margin:4px 0 10px">
+    <summary class="bod-sec-t" style="cursor:pointer;list-style:revert"><i class="ti ti-id"></i> Podaci iz matične knjige radnika</summary>
+    <div class="fr c2"><div class="fg"><label class="fl">Spol</label><select id="kd_spol"><option value="">–</option><option value="M">M</option><option value="Ž">Ž</option></select></div><div class="fg"><label class="fl">Datum rođenja</label><input id="kd_datum_rodjenja" type="date"></div></div>
+    <div class="fr c2"><div class="fg"><label class="fl">Mjesto rođenja</label><input id="kd_mjesto_rodjenja" type="text"></div><div class="fg"><label class="fl">Država rođenja (ako nije RH)</label><input id="kd_drzava_rodjenja" type="text"></div></div>
+    <div class="fr c2"><div class="fg"><label class="fl">Državljanstvo</label><input id="kd_drzavljanstvo" type="text"></div><div class="fg"><label class="fl">Prebivalište (adresa)</label><input id="kd_prebivaliste" type="text"></div></div>
+    <div class="fr c2"><div class="fg"><label class="fl">Dozvola za boravak i rad (stranci)</label><input id="kd_dozvola_boravak" type="text"></div><div class="fg"><label class="fl">Stručna sprema</label><select id="kd_strucna_sprema"><option value="">–</option><option value="NKV">NKV</option><option value="PKV">PKV</option><option value="KV">KV</option><option value="VKV">VKV</option><option value="NSS">NSS</option><option value="SSS">SSS</option><option value="VŠS">VŠS</option><option value="VSS">VSS</option></select></div></div>
+    <div class="fr c2"><div class="fg"><label class="fl">Stručno obrazovanje / zvanje</label><input id="kd_strucno_obrazovanje" type="text"></div><div class="fg"><label class="fl">Dan početka rada</label><input id="kd_datum_pocetka" type="date"></div></div>
+    <div class="fr c2"><div class="fg"><label class="fl">Zanimanje</label><input id="kd_zanimanje" type="text"></div><div class="fg"><label class="fl">Naziv posla (radno mjesto)</label><input id="kd_naziv_posla" type="text"></div></div>
+    <div class="fr c2"><div class="fg"><label class="fl">Ugovor o radu</label><select id="kd_ugovor"><option value="neodređeno">neodređeno</option><option value="određeno">određeno</option></select></div><div class="fg"><label class="fl">Određeno – do</label><input id="kd_odredeno_do" type="date"></div></div>
+    <div class="fr c2"><div class="fg"><label class="fl">Probni rad od</label><input id="kd_probni_od" type="date"></div><div class="fg"><label class="fl">Probni rad do</label><input id="kd_probni_do" type="date"></div></div>
+    <div class="fr c2"><div class="fg"><label class="fl">Pripravnički staž od</label><input id="kd_pripravnicki_od" type="date"></div><div class="fg"><label class="fl">Pripravnički staž do</label><input id="kd_pripravnicki_do" type="date"></div></div>
+    <div class="fr c2"><div class="fg"><label class="fl">Radno vrijeme</label><select id="kd_radno_vrijeme"><option value="puno">puno</option><option value="nepuno">nepuno</option><option value="skraćeno">skraćeno</option></select></div><div class="fg"><label class="fl">Tjedno sati</label><input id="kd_tjedno_sati" type="number"></div></div>
+    <div class="fr c2"><div class="fg"><label class="fl">Mjesto rada</label><input id="kd_mjesto_rada" type="text"></div><div class="fg"><label class="fl">Mirovinski staž prije (god / mj / dana)</label><div style="display:flex;gap:6px"><input id="kd_sg" type="number" min="0" placeholder="god"><input id="kd_sm" type="number" min="0" max="11" placeholder="mj"><input id="kd_sd" type="number" min="0" max="30" placeholder="dana"></div></div></div>
+    <div class="fr c2"><div class="fg"><label class="fl">Mirovanje radnog odnosa od</label><input id="kd_mirovanje_od" type="date"></div><div class="fg"><label class="fl">Mirovanje do</label><input id="kd_mirovanje_do" type="date"></div></div>
+    <div class="fr c2"><div class="fg"><label class="fl">Dan prestanka radnog odnosa</label><input id="kd_datum_prestanka" type="date"></div><div class="fg"><label class="fl">Razlog prestanka</label><input id="kd_razlog_prestanka" type="text"></div></div>
+    <div class="fr c2"><div class="fg"><label class="fl">Napomena</label><input id="kd_napomena" type="text"></div></div>
+    <div id="md-kadr-izv" style="font-size:11px;color:var(--text3)"></div>
+  </details>
   <div id="md-bod-sec"></div>
   <div class="mft"><button class="btn bs" onclick="closeM('mo-djel')">Odustani</button><button class="btn bp" onclick="saveDjel()"><i class="ti ti-check"></i> Spremi</button></div>
 </div></div>
@@ -2281,7 +2299,7 @@ function dlC(c,fn){const b=new Blob(["\uFEFF"+c],{type:"text/csv;charset=utf-8;"
 
 // DJELATNICI
 async function setupDjel(){
-  await ucitajBodoveDjelatnika(); try{ await ucitajDP(); }catch(e){}
+  await ucitajBodoveDjelatnika(); try{ await ucitajDP(); }catch(e){} try{ await ucitajKadr(); }catch(e){}
   const vj=vJ();
   const jeds=DB.jedinice.filter(j=>vj.includes(j.id));
   document.getElementById("djfj").innerHTML='<option value="0">Sve jedinice</option>'+jeds.map(j=>`<option value="${j.id}">${j.name}</option>`).join("");
@@ -2329,7 +2347,7 @@ function rDjel(){
 }
 function openAddDjel(){
   eDj=null;document.getElementById("mdt").textContent="Dodaj djelatnika";
-  ["mdp","mdi","mdoib","mddat","mdrm","mdnap","mdsif"].forEach(id=>document.getElementById(id).value=""); mdPlacaPopuni(null);
+  ["mdp","mdi","mdoib","mddat","mdrm","mdnap","mdsif"].forEach(id=>document.getElementById(id).value=""); mdPlacaPopuni(null); mdKadrPopuni(null);
   document.getElementById("mdpoc").value="07:00";document.getElementById("mdkraj").value="15:00";
   const vj=vJU();document.getElementById("mdj").innerHTML=DB.jedinice.filter(j=>vj.includes(j.id)).map(j=>`<option value="${j.id}">${j.name}</option>`).join("");
   document.getElementById("mda").innerHTML="";renderBodSekcija(null,'md-bod-sec');openM("mo-djel");
@@ -2343,10 +2361,31 @@ function openEditDjel(id){
   document.getElementById("mdkraj").value=d.kraj||"15:00";document.getElementById("mdnap").value=d.nap||"";
   document.getElementById("mdsif").value=d.sifra||"";
   document.getElementById("mdbezdod").checked=!!d.bezDod; document.getElementById("mdbezprij").checked=!!d.bezPrij; document.getElementById("mdbezpreh").checked=!!d.bezPreh;
-  mdPlacaPopuni(id);
+  mdPlacaPopuni(id); mdKadrPopuni(id);
   const vj=vJU();const sel=document.getElementById("mdj");
   sel.innerHTML=DB.jedinice.filter(j=>vj.includes(j.id)).map(j=>`<option value="${j.id}">${j.name}</option>`).join("");
   sel.value=d.jid;document.getElementById("mda").innerHTML="";renderBodSekcija(id,'md-bod-sec');openM("mo-djel");
+}
+// ── Podaci iz matične knjige (tablica djelatnici_kadrovski; vide samo administrator i Obračun plaće) ──
+window._KD={};
+async function ucitajKadr(){ if(!isLive()||!smijeObracun()){ window._KD={}; return; } const {data,error}=await SB.from('djelatnici_kadrovski').select('*'); window._KD={}; if(!error)(data||[]).forEach(r=>window._KD[r.djelatnik_id]=r); }
+const KD_POLJA=["spol", "datum_rodjenja", "mjesto_rodjenja", "drzava_rodjenja", "drzavljanstvo", "prebivaliste", "dozvola_boravak", "strucna_sprema", "strucno_obrazovanje", "datum_pocetka", "zanimanje", "naziv_posla", "ugovor", "odredeno_do", "probni_od", "probni_do", "pripravnicki_od", "pripravnicki_do", "radno_vrijeme", "tjedno_sati", "mjesto_rada", "mirovanje_od", "mirovanje_do", "datum_prestanka", "razlog_prestanka", "napomena"];
+function mdKadrPopuni(id){
+  const sec=document.getElementById('md-kadr-sec'); if(!sec) return; const ok=smijeObracun(); sec.style.display=ok?'':'none'; sec.open=false;
+  const k=(id&&window._KD?.[id])||{};
+  KD_POLJA.forEach(f=>{ const e=document.getElementById('kd_'+f); if(e) e.value=k[f]??(f==='ugovor'?'neodređeno':f==='radno_vrijeme'?'puno':''); });
+  document.getElementById('kd_sg').value=k.staz_prije_god??''; document.getElementById('kd_sm').value=k.staz_prije_mj??''; document.getElementById('kd_sd').value=k.staz_prije_dan??'';
+  document.getElementById('md-kadr-izv').textContent=k.izvor?('Izvor: '+k.izvor+(k.updated_by&&k.updated_by!=='uvoz'?' · zadnje mijenjao '+k.updated_by:'')):'';
+}
+async function mdKadrSpremi(id){
+  const row={djelatnik_id:id};
+  KD_POLJA.forEach(f=>{ const v=document.getElementById('kd_'+f)?.value?.trim(); row[f]=v===''||v==null?null:(f==='tjedno_sati'?parseFloat(v):v); });
+  const n=i=>{const v=document.getElementById(i).value;return v===''?null:parseInt(v);}; row.staz_prije_god=n('kd_sg'); row.staz_prije_mj=n('kd_sm'); row.staz_prije_dan=n('kd_sd');
+  const st=window._KD?.[id]||{}, novo=!st.djelatnik_id, sve=[...KD_POLJA,'staz_prije_god','staz_prije_mj','staz_prije_dan'];
+  const prom=sve.some(f=>{ if(novo&&((f==='ugovor'&&row[f]==='neodređeno')||(f==='radno_vrijeme'&&row[f]==='puno'))) return false; return String(st[f]??'')!==String(row[f]??''); });
+  if(!prom) return null;
+  row.izvor=st.izvor?(st.izvor.includes('ispravljeno')?st.izvor:st.izvor+' · ispravljeno ručno'):'Ručni unos'; row.updated_by=CU?.name||null; row.updated_at=new Date().toISOString();
+  const {data,error}=await SB.from('djelatnici_kadrovski').upsert(row,{onConflict:'djelatnik_id'}).select(); if(error) return error.message; if(data?.[0]) window._KD[id]=data[0]; return null;
 }
 function mdPlacaPopuni(id){
   const sec=document.getElementById("md-placa-sec"), ok=smijeObracun(); sec.style.display=ok?'':'none';
@@ -2381,6 +2420,7 @@ async function saveDjel(){
       radno_mjesto:obj.rm||null,poc_rada:obj.poc,kraj_rada:obj.kraj,napomena:obj.nap||null,bez_dodataka:obj.bezDod,bez_prijevoza:obj.bezPrij,bez_prehrane:obj.bezPreh};
     const res=eDj?await SB.from('djelatnici').update(row).eq('id',eDj).select():await SB.from('djelatnici').insert({...row,aktivan:true}).select();
     if(res.error||!res.data?.length){document.getElementById("mda").innerHTML=`<div class="al ald"><i class="ti ti-alert-circle"></i> Nije spremljeno: ${hEsc(res.error?.message||'nemate ovlast (djelatnike uređuju administrator i Obračun plaće)')}</div>`;return;}
+    if(smijeObracun()){ const ke=await mdKadrSpremi(eDj||res.data[0].id); if(ke){document.getElementById("mda").innerHTML=`<div class="al ald"><i class="ti ti-alert-circle"></i> Djelatnik je spremljen, ali podaci iz matične knjige nisu: ${hEsc(ke)}</div>`;return;} }
     if(smijeObracun()){ const pe=await mdPlacaSpremi(eDj||res.data[0].id); if(pe){document.getElementById("mda").innerHTML=`<div class="al ald"><i class="ti ti-alert-circle"></i> Djelatnik je spremljen, ali podaci za plaću nisu: ${hEsc(pe)}</div>`;return;} }
     if(!eDj){ obj.id=res.data[0].id;
       const nb=parseInt(document.getElementById('bodnew-v')?.value), nod=document.getElementById('bodnew-od')?.value;
