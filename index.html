@@ -1514,20 +1514,23 @@ select{cursor:pointer}
   </div>
   <div class="fr c2">
     <div class="fg"><label class="fl">Lozinka</label><input type="password" id="mup" placeholder="Min. 6 znakova"></div>
-    <div class="fg"><label class="fl">Uloga</label><select id="mur"><option value="korisnik">Voditelj jedinice</option><option value="direktor">Direktor</option><option value="obracun">Obračun plaće</option><option value="admin">Administrator</option></select></div>
+    <div class="fg"><label class="fl">Uloga</label><select id="mur" onchange="ovlRenderModal(window._ovlRucno)"><option value="korisnik">Voditelj jedinice</option><option value="direktor">Direktor</option><option value="obracun">Obračun plaće</option><option value="admin">Administrator</option></select></div>
   </div>
-  <div class="fg"><label class="fl">Ovlast pregleda</label><select id="mua2" onchange="togAUI()"><option value="own">Jedna ili više jedinica (vlastite)</option><option value="selected">Odabrane jedinice (širi pregled)</option><option value="all">Sve jedinice (administrator)</option></select></div>
+  <div class="fg"><label class="fl">Ovlast pregleda</label><select id="mua2" onchange="togAUI();ovlRenderModal(window._ovlRucno)"><option value="own">Jedna ili više jedinica (vlastite)</option><option value="selected">Odabrane jedinice (širi pregled)</option><option value="all">Sve jedinice (administrator)</option></select></div>
   <div id="mujw" style="display:none" class="fg"><label class="fl">Jedinice za unos <span style="color:var(--text3);font-weight:400">(unosi sate, prekovremeni, loko, prijedloge)</span></label>
-    <div id="mujeds" style="max-height:130px;overflow-y:auto;border:1px solid var(--border2);border-radius:var(--r);padding:8px;display:flex;flex-direction:column;gap:5px"></div>
+    <div id="mujeds" onchange="ovlRenderModal(window._ovlRucno)" style="max-height:130px;overflow-y:auto;border:1px solid var(--border2);border-radius:var(--r);padding:8px;display:flex;flex-direction:column;gap:5px"></div>
   </div>
   <div id="mujpw" style="display:none" class="fg"><label class="fl">Jedinice samo za pregled <span style="color:var(--text3);font-weight:400">(vidi sate; uz kvačice ispod i stimulacije, prekovremeni, prijevoz)</span></label>
     <div style="font-size:11.5px;margin-bottom:4px"><a href="#" onclick="document.querySelectorAll('input[name=ujedp]').forEach(c=>c.checked=true);return false">označi sve</a> · <a href="#" onclick="document.querySelectorAll('input[name=ujedp]').forEach(c=>c.checked=false);return false">ništa</a></div>
     <div id="mujedsp" style="max-height:130px;overflow-y:auto;border:1px solid var(--border2);border-radius:var(--r);padding:8px;display:flex;flex-direction:column;gap:5px"></div>
   </div>
-  <div class="fg"><label style="display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="muvs" style="width:auto"> Vidi stimulacije (iznose) i pretragu bolovanja <span style="color:var(--text3)">– admin i direktor uvijek vide</span></label></div>
-  <div class="fg"><label style="display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="muvp" style="width:auto"> Vidi zahtjeve za prekovremeni rad svojih jedinica i jedinica za pregled (samo pregled i ispis)</label></div>
-  <div class="fg"><label style="display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="muvpr" style="width:auto"> Vidi prijevoz svojih jedinica i jedinica za pregled (samo pregled)</label></div>
+  <div class="fg"><label style="display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="muvs" style="width:auto" onchange="ovlRenderModal(window._ovlRucno)"> Vidi stimulacije (iznose) i pretragu bolovanja <span style="color:var(--text3)">– admin i direktor uvijek vide</span></label></div>
+  <div class="fg"><label style="display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="muvp" style="width:auto" onchange="ovlRenderModal(window._ovlRucno)"> Vidi zahtjeve za prekovremeni rad svojih jedinica i jedinica za pregled (samo pregled i ispis)</label></div>
+  <div class="fg"><label style="display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="muvpr" style="width:auto" onchange="ovlRenderModal(window._ovlRucno)"> Vidi prijevoz svojih jedinica i jedinica za pregled (samo pregled)</label></div>
   <div class="fg" id="mupj-wrap"><label class="fl">Primarna jedinica (za unos)</label><select id="mupj"></select></div>
+  <div class="fg" id="mu-ovl-wrap"><label class="fl">Stavke izbornika koje korisnik ima</label>
+    <div class="fh" style="margin:0 0 6px">Kvačice su unaprijed postavljene prema ulozi. Možete dodati ili maknuti bilo koju stavku ili cijelu grupu. Tko dobije stavku, na toj stranici radi sve kao Obračun plaće (pregled i unos). Administracija ostaje samo administratoru. <a href="#" onclick="ovlZadanoUModal();return false">Vrati na zadano prema ulozi</a></div>
+    <div id="mu-ovl"></div></div>
   <div class="mft"><button class="btn bs" onclick="closeM('mo-user')">Odustani</button><button class="btn bp" onclick="saveUser()"><i class="ti ti-check"></i> Spremi</button></div>
 </div></div>
 <script>
@@ -1919,15 +1922,10 @@ document.addEventListener("keydown",e=>{if(e.key==="Enter"&&document.getElementB
 function doLogout(){if(isLive()){doLogoutSB();return;}CU=null;DB.evidencija={};document.getElementById("app").style.display="none";document.getElementById("ls").style.display="flex";document.getElementById("lal").innerHTML="";}
 
 function sP(n){
-  if((n==='stimulacije'||n==='bolovanje'||n==='bodovi'||n==='rekapitulacija')&&!canStim()) n='dashboard';
-  if(n==='dodaci'&&!smijeObracun()) n='dashboard';
+  window._ovlStr=null;
+  if(OVL_KLJUCEVI.includes(n)){ if(!ovlIma(n)) n='dashboard'; }
   if(n==='uvoz'&&CU?.role!=='admin') n='dashboard';
-  if(n==='obracun'&&!vidiObracun()) n='dashboard';
-  if(n==='place'&&!placeVidi()) n='dashboard';
-  if(n==='loko'&&!lokoVidi()) n='dashboard';
-  if(n==='prijevoz'&&!prijevozVidi()) n='dashboard';
-  if(n==='prek'&&!prekVidi()) n='dashboard';
-  if(['obustave','maticna','prijem'].includes(n)&&!smijeObracun()) n='dashboard';
+  window._ovlStr=n; primijeniOvlastiStim(true);
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
   document.querySelectorAll(".ni").forEach(x=>x.classList.remove("active"));
   document.getElementById("page-"+(n==='rekapitulacija'?'stimulacije':n))?.classList.add("active");
@@ -2796,7 +2794,7 @@ async function rKor(){
           id:k.id, name:k.name||'–', username:k.id,
           role:k.role||'korisnik', access:k.access||'own',
           jedinice:k.jedinice_ids||[], pjid:k.prim_jed_id,
-          aktivan:k.aktivan!==false, vidiStim:k.vidi_stimulacije===true, vidiPrek:k.vidi_prekovremeni===true, vidiPrijevoz:k.vidi_prijevoz===true, jedPregled:k.jedinice_pregled||[]
+          aktivan:k.aktivan!==false, vidiStim:k.vidi_stimulacije===true, vidiPrek:k.vidi_prekovremeni===true, vidiPrijevoz:k.vidi_prijevoz===true, jedPregled:k.jedinice_pregled||[], ovlasti:k.ovlasti||null
         });
       });
       await ucitajEmailoveKorisnika();
@@ -2815,7 +2813,7 @@ async function rKor(){
     const[bg,fg]=avC(u.name||'A');
     const isMe=u.id===CU?.id||u.id===SB_USER?.id;
     const isUUID=typeof u.id==='string'&&u.id.includes('-');
-    const roleBdg=(u.role==='admin'?'<span class="bdg bgr">Administrator</span>':u.role==='direktor'?'<span class="bdg bbl">Direktor</span>':u.role==='obracun'?'<span class="bdg bbl">Obračun plaće</span>':'<span class="bdg bgy">Voditelj</span>')+(u.vidiStim?' <span class="bdg bam">Stimulacije</span>':'')+(u.vidiPrek?' <span class="bdg bam">Prekovremeni</span>':'')+(u.vidiPrijevoz?' <span class="bdg bam">Prijevoz</span>':'')+((u.jedPregled||[]).length?` <span class="bdg" title="Jedinice samo za pregled">+${u.jedPregled.length} pregled</span>`:'');
+    const roleBdg=(u.role==='admin'?'<span class="bdg bgr">Administrator</span>':u.role==='direktor'?'<span class="bdg bbl">Direktor</span>':u.role==='obracun'?'<span class="bdg bbl">Obračun plaće</span>':'<span class="bdg bgy">Voditelj</span>')+(u.vidiStim?' <span class="bdg bam">Stimulacije</span>':'')+(u.vidiPrek?' <span class="bdg bam">Prekovremeni</span>':'')+(u.vidiPrijevoz?' <span class="bdg bam">Prijevoz</span>':'')+((u.jedPregled||[]).length?` <span class="bdg" title="Jedinice samo za pregled">+${u.jedPregled.length} pregled</span>`:'')+ovlZnacka(u);
     return `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px">
       <div style="display:flex;align-items:center;gap:11px">
         <div style="width:38px;height:38px;border-radius:50%;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${(u.name||'?').split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase()}</div>
@@ -2849,6 +2847,7 @@ function openAddUser(){
   popUJ([]);
   document.getElementById("mupj").innerHTML=DB.jedinice.map(j=>`<option value="${j.id}">${j.name}</option>`).join("");
   togAUI(); // shows checkboxes immediately
+  window._ovlUser=null; window._ovlRucno={}; ovlRenderModal(window._ovlRucno);
   openM("mo-user");
 }
 function openEditUser(id){
@@ -2875,7 +2874,7 @@ function openEditUser(id){
   const ps=document.getElementById("mupj");
   ps.innerHTML=DB.jedinice.map(j=>`<option value="${j.id}">${j.name}</option>`).join("");
   if(u.pjid) ps.value=u.pjid;
-  togAUI();openM("mo-user");
+  togAUI(); window._ovlUser=u; window._ovlRucno=Object.assign({},u.ovlasti||{}); ovlRenderModal(window._ovlRucno); openM("mo-user");
 }
 function popUJP(sel){
   document.getElementById("mujedsp").innerHTML=DB.jedinice.map(j=>`<label style="display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer"><input type="checkbox" name="ujedp" value="${j.id}" ${(sel||[]).includes(j.id)?"checked":""} style="width:auto"> ${hEsc(j.name)}</label>`).join("");
@@ -2929,7 +2928,8 @@ async function saveUser(){
           vidi_stimulacije:document.getElementById("muvs").checked,
           vidi_prekovremeni:!!document.getElementById("muvp")?.checked,
           vidi_prijevoz:!!document.getElementById("muvpr")?.checked,
-          jedinice_pregled:access==='all'?[]:[...document.querySelectorAll("input[name=ujedp]:checked")].map(c=>+c.value).filter(x=>!jeds.includes(x))
+          jedinice_pregled:access==='all'?[]:[...document.querySelectorAll("input[name=ujedp]:checked")].map(c=>+c.value).filter(x=>!jeds.includes(x)),
+          ovlasti:ovlIzModala()
         }).eq('id',eUs);
         if(error) throw error;
         // E-mail i lozinka – preko sigurne funkcije na serveru
@@ -2945,7 +2945,8 @@ async function saveUser(){
         const nk=await korisniciAdmin({akcija:'kreiraj', email, lozinka:pass, name, role, vidi_stimulacije:document.getElementById('muvs').checked, access, jedinice_ids:jeds, prim_jed_id:pjid});
         if(nk?.id){ const jp=access==='all'?[]:[...document.querySelectorAll("input[name=ujedp]:checked")].map(c=>+c.value).filter(x=>!jeds.includes(x));
           const vp=!!document.getElementById('muvp')?.checked, vpr=!!document.getElementById('muvpr')?.checked;
-          if(vp||vpr||jp.length) await SB.from('korisnici').update({vidi_prekovremeni:vp,vidi_prijevoz:vpr,jedinice_pregled:jp}).eq('id',nk.id); }
+          const ov=ovlIzModala();
+          if(vp||vpr||jp.length||ov) await SB.from('korisnici').update({vidi_prekovremeni:vp,vidi_prijevoz:vpr,jedinice_pregled:jp,ovlasti:ov}).eq('id',nk.id); }
         closeM("mo-user");
         await rKor();
         showToast(`✅ Korisnik ${name} napravljen – može se odmah prijaviti (${email})`,'success');
@@ -4147,6 +4148,7 @@ async function loadKorisnikProfile(){
   CU.vidiPrek= data.vidi_prekovremeni===true;
   CU.vidiPrijevoz= data.vidi_prijevoz===true;
   CU.jedPregled= data.jedinice_pregled||[];
+  CU.ovlasti= data.ovlasti||null;
   CU.access  = data.access;
   CU.jedinice= data.jedinice_ids||[];
   CU.pjid    = data.prim_jed_id;
@@ -6800,15 +6802,65 @@ const PRIJ_STATUS={
   odobreno:{lbl:'Odobreno',cls:'bdg bgr'}
 };
 function hEsc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function canStim(){return !!CU&&(CU.role==='admin'||CU.role==='direktor'||CU.role==='obracun'||CU.vidiStim===true);}
+function canStim(){return !!CU&&(CU.role==='admin'||CU.role==='direktor'||CU.role==='obracun'||CU.vidiStim===true||ovlDodijeljena());}
 function jeDirektor(){return CU?.role==='direktor';}
 function nazivUlogeEv(r){return ({admin:'Administrator',direktor:'Direktor',obracun:'Obračun plaće'})[r]||'Voditelj';}
 function prijBroj(p){return `STIM-${p.godina}-${String(p.id).padStart(4,'0')}`;}
 function fmtDT(s){if(!s)return '–';const d=new Date(s);return d.toLocaleDateString('hr-HR')+' '+d.toLocaleTimeString('hr-HR',{hour:'2-digit',minute:'2-digit'});}
 
+// ── Ovlasti po stavkama izbornika (korisnici.ovlasti: {stavka:true/false}; nema ključa = prema ulozi) ──
+const OVL_GRUPE=[
+  ['Evidencija',[['unos','Unos podataka'],['pregled','Pregled evidencije'],['ispis','Ispis evidencije'],['obracun','Zaključavanje unosa'],['prijedlozi','Prijedlozi stimulacija']]],
+  ['Osobni dohodak',[['place','Plaće'],['bodovi','Bodovi'],['stimulacije','Stimulacije'],['dodaci','Dodaci'],['prijevoz','Prijevoz'],['prehrana','Trošak prehrane'],['bolovanje','Bolovanja'],['prek','Prekovremeni rad'],['loko','Loko vožnja'],['obustave','Obustave i krediti'],['rekapitulacija','Rekapitulacija']]],
+  ['Kadrovska',[['djelatnici','Djelatnici'],['maticna','Matična knjiga'],['raspored','Rasporedi'],['prijem','Prijem i odlazak']]]
+];
+const OVL_KLJUCEVI=OVL_GRUPE.flatMap(g=>g[1].map(x=>x[0]));
+const OVL_OD=OVL_GRUPE[1][1].map(x=>x[0]).filter(k=>k!=='prek'&&k!=='loko');
+function ovlZadanoZa(u){ // što bi korisnik imao samo prema ulozi i kvačicama
+  const stari=CU, stariStr=window._ovlStr; const z={};
+  try{ CU=Object.assign({},u||{}); delete CU.ovlasti; window._ovlStr=null;
+    const r={unos:true,pregled:true,ispis:true,prijedlozi:true,obracun:vidiObracun(),place:placeVidi(),bodovi:canStim(),stimulacije:canStim(),dodaci:smijeObracun(),
+      prijevoz:prijevozVidi(),prehrana:prehVidi(),bolovanje:canStim(),prek:prekVidi(),loko:lokoVidi(),obustave:smijeObracun(),rekapitulacija:canStim(),
+      djelatnici:canStim(),maticna:smijeObracun(),raspored:smijeUredjivatiDjelatnike(),prijem:smijeObracun()};
+    OVL_KLJUCEVI.forEach(k=>z[k]=!!r[k]);
+  } finally { CU=stari; window._ovlStr=stariStr; }
+  return z;
+}
+function ovlIma(k){ if(!CU) return false; if(CU.role==='admin') return true; const o=CU.ovlasti; if(o&&Object.prototype.hasOwnProperty.call(o,k)) return o[k]===true; return !!ovlZadanoZa(CU)[k]; }
+function ovlDodijeljena(){ const k=window._ovlStr; return !!(k&&CU?.ovlasti&&CU.ovlasti[k]===true); }
+function ovlImaOD(){ return OVL_OD.some(ovlIma); }
+function ovlZnacka(u){ const o=u.ovlasti; if(!o||u.role==='admin') return ''; const z=ovlZadanoZa(u);
+  const plus=OVL_KLJUCEVI.filter(k=>o[k]===true&&!z[k]), minus=OVL_KLJUCEVI.filter(k=>o[k]===false&&z[k]); if(!plus.length&&!minus.length) return '';
+  const nz=k=>OVL_GRUPE.flatMap(g=>g[1]).find(x=>x[0]===k)[1];
+  return ` <span class="bdg bam" title="${hEsc([plus.length?'Dodano: '+plus.map(nz).join(', '):'',minus.length?'Oduzeto: '+minus.map(nz).join(', '):''].filter(Boolean).join(' · '))}">Posebne ovlasti${plus.length?' +'+plus.length:''}${minus.length?' −'+minus.length:''}</span>`; }
+function ovlKorisnikIzModala(){ const u=Object.assign({},window._ovlUser||{});
+  u.role=document.getElementById('mur').value; u.access=document.getElementById('mua2').value;
+  u.vidiStim=document.getElementById('muvs').checked; u.vidiPrek=!!document.getElementById('muvp')?.checked; u.vidiPrijevoz=!!document.getElementById('muvpr')?.checked;
+  u.jedinice=[...document.querySelectorAll('input[name=ujed]:checked')].map(c=>+c.value); u.pjid=parseInt(document.getElementById('mupj')?.value)||null; return u; }
+function ovlRenderModal(ovl){
+  const el=document.getElementById('mu-ovl'); if(!el) return; const u=ovlKorisnikIzModala();
+  const w=document.getElementById('mu-ovl-wrap'); if(u.role==='admin'){ w.style.display='none'; return; } w.style.display='';
+  const z=ovlZadanoZa(u), ef=k=>(ovl&&Object.prototype.hasOwnProperty.call(ovl,k))?ovl[k]===true:z[k];
+  el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${OVL_GRUPE.map(([g,S],gi)=>`<div style="border:1px solid var(--border2);border-radius:var(--r);padding:8px">
+    <label style="display:flex;gap:6px;align-items:center;font-weight:700;font-size:12.5px;margin-bottom:6px;cursor:pointer"><input type="checkbox" style="width:auto" class="ovl-g" data-g="${gi}" onchange="ovlGrupa(this)"> ${hEsc(g)}</label>
+    ${S.map(([k,l])=>`<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:0 0 3px 14px;cursor:pointer"><input type="checkbox" style="width:auto" class="ovl-s" data-g="${gi}" value="${k}" ${ef(k)?'checked':''} onchange="(window._ovlRucno=window._ovlRucno||{})[this.value]=this.checked;ovlOznaci()"> <span>${hEsc(l)}</span><span class="ovl-z" data-k="${k}" style="font-size:10.5px;color:var(--text3)"></span></label>`).join('')}</div>`).join('')}</div>`;
+  ovlOznaci();
+}
+function ovlOznaci(){ const z=ovlZadanoZa(ovlKorisnikIzModala()); window._ovlDiff=ovlIzModala();
+  document.querySelectorAll('.ovl-g').forEach(g=>{ const s=[...document.querySelectorAll(`.ovl-s[data-g="${g.dataset.g}"]`)]; g.checked=s.every(c=>c.checked); g.indeterminate=!g.checked&&s.some(c=>c.checked); });
+  document.querySelectorAll('.ovl-s').forEach(c=>{ const t=document.querySelector(`.ovl-z[data-k="${c.value}"]`); if(!t) return; const r=c.checked!==z[c.value];
+    t.textContent=r?(c.checked?'dodano':'oduzeto'):''; t.style.color=r?(c.checked?'#15803d':'#b91c1c'):''; t.style.fontWeight=r?'700':''; }); }
+function ovlGrupa(g){ window._ovlRucno=window._ovlRucno||{}; document.querySelectorAll('.ovl-s').forEach(c=>{ if(c.dataset.g===g.dataset.g){ c.checked=g.checked; window._ovlRucno[c.value]=g.checked; } }); ovlOznaci(); }
+function ovlZadanoUModal(){ window._ovlRucno={}; ovlRenderModal(null); }
+function ovlIzModala(){ // sprema se samo ono što se razlikuje od uloge
+  if(document.getElementById('mur').value==='admin'||!document.querySelector('.ovl-s')) return null;
+  const z=ovlZadanoZa(ovlKorisnikIzModala()), o={};
+  document.querySelectorAll('.ovl-s').forEach(c=>{ if(c.checked!==z[c.value]) o[c.value]=c.checked; });
+  return Object.keys(o).length?o:null; }
+
 // Skrivanje stranica prema ovlastima
-function smijeUredjivatiDjelatnike(){return CU?.role==='admin'||CU?.role==='obracun';}  // Dodaj, Uredi, Premjesti, Rasporedi
-function primijeniOvlastiStim(){
+function smijeUredjivatiDjelatnike(){return CU?.role==='admin'||CU?.role==='obracun'||ovlDodijeljena();}  // Dodaj, Uredi, Premjesti, Rasporedi
+function primijeniOvlastiStim(tiho){
   ['nav-stimulacije','nav-bolovanje'].forEach(id=>{const e=document.getElementById(id); if(e) e.style.display=canStim()?'':'none';});
   { const e=document.getElementById('nav-obracun'); if(e) e.style.display=vidiObracun()?'':'none'; }
   { const e=document.getElementById('nav-place'); if(e) e.style.display=placeVidi()?'':'none'; }
@@ -6822,14 +6874,16 @@ function primijeniOvlastiStim(){
   { const e=document.getElementById('btn-dodaj-djel'); if(e) e.style.display=ured?'':'none'; }
   { const e=document.getElementById('nav-prijevoz'); if(e) e.style.display=prijevozVidi()?'':'none'; }
   { const e=document.getElementById('nav-prehrana'); if(e) e.style.display=prehVidi()?'':'none'; }
-  { const e=document.getElementById('nav-prek'); if(e) e.style.display=prekVidi()?'':'none'; if(prekVidi()) setTimeout(osvjeziPrekBadge,600); }
-  { const e=document.getElementById('nav-loko'); if(e) e.style.display=lokoVidi()?'':'none'; if(lokoVidi()) setTimeout(osvjeziLokoBadge,500); }
+  { const e=document.getElementById('nav-prek'); if(e) e.style.display=prekVidi()?'':'none'; if(prekVidi()&&!tiho) setTimeout(osvjeziPrekBadge,600); }
+  { const e=document.getElementById('nav-loko'); if(e) e.style.display=lokoVidi()?'':'none'; if(lokoVidi()&&!tiho) setTimeout(osvjeziLokoBadge,500); }
   ['nav-obustave','nav-maticna','nav-prijem'].forEach(id=>{const e=document.getElementById(id); if(e) e.style.display=smijeObracun()?'':'none';});
   // voditelji (bez osobnog dohotka): prekovremeni i loko vožnja ostaju u grupi Evidencija, kao i prije
   { const od=document.getElementById('sg-od'), ev=document.getElementById('sg-ev-vod');
     ['nav-prek','nav-loko'].forEach(id=>{ const e=document.getElementById(id); if(!e) return;
-      if(canStim()){ const ref=document.getElementById(id==='nav-prek'?'nav-obustave':'nav-obustave'); if(e.parentNode!==od) od.insertBefore(e,ref); }
+      if(ovlImaOD()){ const ref=document.getElementById('nav-obustave'); if(e.parentNode!==od) od.insertBefore(e,ref); }
       else if(e.parentNode!==ev) ev.appendChild(e); }); }
+  // ručno dodijeljene / oduzete stavke (Korisnici i ovlasti)
+  if(CU) OVL_KLJUCEVI.forEach(k=>{ const e=document.getElementById('nav-'+k); if(e) e.style.display=ovlIma(k)?'':'none'; });
   // grupa se ne prikazuje ako u njoj nema nijedne vidljive stavke
   document.querySelectorAll('.sb .sg').forEach(g=>{ if(g.id==='anav') return; const vid=[...g.querySelectorAll('.ni')].some(n=>n.style.display!=='none'); g.style.display=vid?'':'none'; });
   const t=document.getElementById('tR'); if(t&&CU) t.textContent=nazivUlogeEv(CU.role);
@@ -7413,7 +7467,7 @@ function excelStimPregled(){
 // OBRAČUN PLAĆA: "Preuzeto do", nove izmjene, zaključavanje mjeseca
 // ══════════════════════════════════════════════════════════════
 function jeObracun(){return CU?.role==='obracun';}
-function smijeObracun(){return CU?.role==='admin'||jeObracun();}            // zaključava, otključava, "preuzeto do", bodovi
+function smijeObracun(){return CU?.role==='admin'||jeObracun()||ovlDodijeljena();}            // zaključava, otključava, "preuzeto do", bodovi
 function vidiObracun(){return smijeObracun()||jeDirektor();}                // vidi stranicu Obračun plaća
 
 async function dohvatiStatusMjeseca(god,mj){
