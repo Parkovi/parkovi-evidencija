@@ -2368,19 +2368,21 @@ function rPre(){
   const pv=DB.vrste.filter(v=>["RAD","NOC","PREK","NEDB","GO","BO","BLAG","TER"].includes(v.code));
   const ost=r=>{ const x=Math.round(((+r.s.ukupno||0)-pv.reduce((a,v)=>a+(+r.s[v.code]||0),0))*100)/100; return x>0.001?x:""; };
   const ostNaz=r=>Object.entries(r.s).filter(([k,v])=>k!=="ukupno"&&+v&&!pv.some(x=>x.code===k)).map(([k,v])=>`${(DB.vrste.find(x=>x.code===k)||{}).short||k}: ${v}`).join(", ");
+  // stupci: subota je zaseban stupac (Radni i Prekov. su bez subote), zbroj stupaca = UKUPNO
+  const kol=[]; pv.forEach(v=>{
+    if(v.code==='RAD'){ kol.push({n:v.short,t:'Redovni rad od ponedjeljka do petka',f:r=>(+r.s.RAD||0)-r.sub.rad}); kol.push({n:'Subota',t:'Rad subotom (tržnice 7/5: redovni radni dan, u plaći ×1,5)',f:r=>r.sub.rad}); }
+    else if(v.code==='PREK'){ kol.push({n:v.short,t:'Prekovremeni rad od ponedjeljka do petka',f:r=>(+r.s.PREK||0)-r.sub.prek}); kol.push({n:'Prekov. subota',t:'Prekovremeni rad subotom',f:r=>r.sub.prek}); }
+    else kol.push({n:v.short,t:v.name,f:r=>+r.s[v.code]||0}); });
+  const cv=x=>{ x=Math.round(x*100)/100; return x?x:""; };
   w.innerHTML=`<table><thead><tr><th>Djelatnik</th><th>Rad.mj.</th><th>Jedinica</th><th>God.</th><th>Mj.</th>
-    ${pv.map(v=>`<th style="text-align:center">${v.short}</th>`).join("")}
+    ${kol.map(c=>`<th style="text-align:center" title="${c.t}">${c.n}</th>`).join("")}
     <th style="text-align:center" title="Sve ostale vrste sati (plaćeni dopust, službeni put, zastoj…)">Ostalo</th>
-    <th style="text-align:center;color:var(--text3)" title="Od toga redovni rad subotom – već uključeno u Radni">od toga Radni subotom</th>
-    <th style="text-align:center;color:var(--text3)" title="Od toga prekovremeni rad subotom – već uključeno u Prekov.">od toga Prekov. subotom</th>
     <th style="text-align:center">UKUPNO</th><th></th></tr></thead>
     <tbody>${rows.map(r=>`<tr>
       <td><strong>${dF(r.d)}</strong></td><td style="font-size:11.5px;color:var(--text2)">${r.d.rm}</td>
       <td>${jN(r.j)}</td><td>${r.g}</td><td>${MN[r.m-1]}</td>
-      ${pv.map(v=>`<td style="text-align:center">${r.s[v.code]||""}</td>`).join("")}
+      ${kol.map(c=>`<td style="text-align:center">${cv(c.f(r))}</td>`).join("")}
       <td style="text-align:center" title="${ostNaz(r)}">${ost(r)}</td>
-      <td style="text-align:center;color:var(--text3);font-style:italic">${r.sub.rad||""}</td>
-      <td style="text-align:center;color:var(--text3);font-style:italic">${r.sub.prek||""}</td>
       <td style="text-align:center;font-weight:700">${r.s.ukupno||0}</td>
       <td><button class="btn bxs bs" onclick="goU(${r.d.id},${r.g},${r.m})" title="Uredi"><i class="ti ti-edit" style="font-size:12px"></i></button></td>
     </tr>`).join("")}</tbody></table>`;
@@ -2407,8 +2409,11 @@ function expCSV(){
     rows.push({d,g,m,j,s:v.sums||{},sub:satiSubotom(v,g,m)});
   });
   rows.sort((a,b)=>a.d.prez.localeCompare(b.d.prez)||a.m-b.m);
-  dlC([["RB","Prezime","Ime","Radno mjesto","Jedinica","Godina","Mjesec",...DB.vrste.map(v=>v.name),"UKUPNO","Od toga radni subotom","Od toga prekovremeni subotom"].join(";"),
-    ...rows.map((r,i)=>[i+1,r.d.prez,r.d.ime,r.d.rm,jN(r.j),r.g,MN[r.m-1],...DB.vrste.map(v=>r.s[v.code]||0),r.s.ukupno||0,r.sub.rad||0,r.sub.prek||0].join(";"))].join("\n"),"evidencija.csv");
+  const hv=[]; DB.vrste.forEach(v=>{ if(v.code==='RAD'){ hv.push(['Redovni rad (pon-pet)',r=>(+r.s.RAD||0)-r.sub.rad],['Subota',r=>r.sub.rad]); }
+    else if(v.code==='PREK'){ hv.push(['Prekovremeni (pon-pet)',r=>(+r.s.PREK||0)-r.sub.prek],['Prekovremeni subotom',r=>r.sub.prek]); }
+    else hv.push([v.name,r=>+r.s[v.code]||0]); });
+  dlC([["RB","Prezime","Ime","Radno mjesto","Jedinica","Godina","Mjesec",...hv.map(h=>h[0]),"UKUPNO"].join(";"),
+    ...rows.map((r,i)=>[i+1,r.d.prez,r.d.ime,r.d.rm,jN(r.j),r.g,MN[r.m-1],...hv.map(h=>Math.round(h[1](r)*100)/100),r.s.ukupno||0].join(";"))].join("\n"),"evidencija.csv");
 }
 function dlC(c,fn){const b=new Blob(["\uFEFF"+c],{type:"text/csv;charset=utf-8;"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=fn;a.click();}
 
