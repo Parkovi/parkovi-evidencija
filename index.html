@@ -463,6 +463,7 @@ select{cursor:pointer}
         <div class="ni" onclick="sP('loko')" id="nav-loko" style="display:none"><i class="ti ti-car"></i> Loko vožnja <span id="loko-bdg" class="bdg brd" style="display:none;margin-left:auto;padding:0 6px"></span></div>
         <div class="ni" onclick="sP('obustave')" id="nav-obustave" style="display:none"><i class="ti ti-receipt-2"></i> Obustave i krediti</div>
         <div class="ni" onclick="sP('rekapitulacija')" id="nav-rekapitulacija" style="display:none"><i class="ti ti-report-money"></i> Rekapitulacija</div>
+        <div class="ni" onclick="sP('ispisi_place')" id="nav-ispisi_place" style="display:none"><i class="ti ti-printer"></i> Ispisi plaća</div>
       </div>
       <div class="sg" id="sg-kadrovska">
         <div class="sgl">Kadrovska</div>
@@ -470,6 +471,7 @@ select{cursor:pointer}
         <div class="ni" onclick="sP('maticna')" id="nav-maticna" style="display:none"><i class="ti ti-id"></i> Matična knjiga</div>
         <div class="ni" onclick="sP('raspored')" id="nav-raspored" style="display:none"><i class="ti ti-arrows-transfer-up"></i> Rasporedi</div>
         <div class="ni" onclick="sP('prijem')" id="nav-prijem" style="display:none"><i class="ti ti-user-plus"></i> Prijem i odlazak</div>
+        <div class="ni" onclick="sP('ispisi_kadr')" id="nav-ispisi_kadr" style="display:none"><i class="ti ti-printer"></i> Kadrovski ispisi</div>
       </div>
       <div class="sg" id="anav" style="display:none">
         <div class="sgl">Administracija</div>
@@ -872,6 +874,16 @@ select{cursor:pointer}
           <button class="btn bs" onclick="bolIspis('ob-res','Obustave i krediti')"><i class="ti ti-printer"></i> Ispis</button>
         </div></div>
         <div id="ob-res"></div>
+      </div>
+
+      <div class="page" id="page-ispisi_place">
+        <div class="ph"><div><div class="pt">Ispisi plaća</div><div class="ps">Listići, platna lista, rekapitulacije, specifikacije za plaćanje, kartice i potvrde o plaći</div></div></div>
+        <div id="ip-pl"></div>
+      </div>
+
+      <div class="page" id="page-ispisi_kadr">
+        <div class="ph"><div><div class="pt">Kadrovski ispisi</div><div class="ps">Potvrde za radnike, obavijesti o godišnjem odmoru, popisi i pregledi zaposlenih</div></div></div>
+        <div id="ip-kd"></div>
       </div>
 
       <div class="page" id="page-maticna">
@@ -1938,7 +1950,7 @@ function sP(n){
   document.querySelectorAll(".ni").forEach(x=>x.classList.remove("active"));
   document.getElementById("page-"+(n==='rekapitulacija'?'stimulacije':n))?.classList.add("active");
   document.getElementById("nav-"+n)?.classList.add("active");
-  ({dashboard:rDash,uvoz:setupUvoz,unos:setupUnos,pregled:setupPre,djelatnici:setupDjel,raspored:setupRasp,bodovi:setupBodoviStr,org:rOrg,vrste:rVrste,korisnici:rKor,izvjestaj:setupIzv,ispis:setupIspis,bolovanje:setupBolovanje,audit:setupAudit,stimulacije:()=>otvoriStimMod('unos'),rekapitulacija:()=>otvoriStimMod('rekap'),dodaci:setupDodaci,prijedlozi:setupPrijedlozi,loko:setupLoko,prek:setupPrek,prijevoz:setupPrijevoz,prehrana:setupPrehrana,upute:setupUpute,obracun:setupObracun,place:setupPlace,obustave:setupObustave,maticna:setupMaticna,prijem:setupPrijem,poruke:setupPoruke,'postavke-tvrtke':setupPostavkeTvrtke})[n]?.();
+  ({dashboard:rDash,uvoz:setupUvoz,unos:setupUnos,pregled:setupPre,djelatnici:setupDjel,raspored:setupRasp,bodovi:setupBodoviStr,org:rOrg,vrste:rVrste,korisnici:rKor,izvjestaj:setupIzv,ispis:setupIspis,bolovanje:setupBolovanje,audit:setupAudit,stimulacije:()=>otvoriStimMod('unos'),rekapitulacija:()=>otvoriStimMod('rekap'),dodaci:setupDodaci,prijedlozi:setupPrijedlozi,loko:setupLoko,prek:setupPrek,prijevoz:setupPrijevoz,prehrana:setupPrehrana,upute:setupUpute,obracun:setupObracun,place:setupPlace,obustave:setupObustave,maticna:setupMaticna,prijem:setupPrijem,ispisi_place:setupPlIspisi,ispisi_kadr:setupKadrIspisi,poruke:setupPoruke,'postavke-tvrtke':setupPostavkeTvrtke})[n]?.();
 }
 
 // jedinice za UNOS (sati, prekovremeni, loko, prijedlozi stimulacija)
@@ -6844,8 +6856,8 @@ function fmtDT(s){if(!s)return '–';const d=new Date(s);return d.toLocaleDateSt
 // ── Ovlasti po stavkama izbornika (korisnici.ovlasti: {stavka:true/false}; nema ključa = prema ulozi) ──
 const OVL_GRUPE=[
   ['Evidencija',[['unos','Unos podataka'],['pregled','Pregled evidencije'],['ispis','Ispis evidencije'],['obracun','Zaključavanje unosa'],['prijedlozi','Prijedlozi stimulacija']]],
-  ['Osobni dohodak',[['place','Plaće'],['bodovi','Bodovi'],['stimulacije','Stimulacije'],['dodaci','Dodaci'],['prijevoz','Prijevoz'],['prehrana','Trošak prehrane'],['bolovanje','Bolovanja'],['prek','Prekovremeni rad'],['loko','Loko vožnja'],['obustave','Obustave i krediti'],['rekapitulacija','Rekapitulacija']]],
-  ['Kadrovska',[['djelatnici','Djelatnici'],['maticna','Matična knjiga'],['raspored','Rasporedi'],['prijem','Prijem i odlazak']]]
+  ['Osobni dohodak',[['place','Plaće'],['bodovi','Bodovi'],['stimulacije','Stimulacije'],['dodaci','Dodaci'],['prijevoz','Prijevoz'],['prehrana','Trošak prehrane'],['bolovanje','Bolovanja'],['prek','Prekovremeni rad'],['loko','Loko vožnja'],['obustave','Obustave i krediti'],['rekapitulacija','Rekapitulacija'],['ispisi_place','Ispisi plaća']]],
+  ['Kadrovska',[['djelatnici','Djelatnici'],['maticna','Matična knjiga'],['raspored','Rasporedi'],['prijem','Prijem i odlazak'],['ispisi_kadr','Kadrovski ispisi']]]
 ];
 const OVL_KLJUCEVI=OVL_GRUPE.flatMap(g=>g[1].map(x=>x[0]));
 const OVL_OD=OVL_GRUPE[1][1].map(x=>x[0]).filter(k=>k!=='prek'&&k!=='loko');
@@ -6854,7 +6866,7 @@ function ovlZadanoZa(u){ // što bi korisnik imao samo prema ulozi i kvačicama
   try{ CU=Object.assign({},u||{}); delete CU.ovlasti; window._ovlStr=null;
     const r={unos:true,pregled:true,ispis:true,prijedlozi:true,obracun:vidiObracun(),place:placeVidi(),bodovi:canStim(),stimulacije:canStim(),dodaci:smijeObracun(),
       prijevoz:prijevozVidi(),prehrana:prehVidi(),bolovanje:canStim(),prek:prekVidi(),loko:lokoVidi(),obustave:smijeObracun(),rekapitulacija:canStim(),
-      djelatnici:canStim(),maticna:smijeObracun(),raspored:smijeUredjivatiDjelatnike(),prijem:smijeObracun()};
+      djelatnici:canStim(),maticna:smijeObracun(),raspored:smijeUredjivatiDjelatnike(),prijem:smijeObracun(),ispisi_place:placeVidi(),ispisi_kadr:smijeObracun()};
     OVL_KLJUCEVI.forEach(k=>z[k]=!!r[k]);
   } finally { CU=stari; window._ovlStr=stariStr; }
   return z;
@@ -6910,7 +6922,7 @@ function primijeniOvlastiStim(tiho){
   { const e=document.getElementById('nav-prek'); if(e) e.style.display=prekVidi()?'':'none'; if(prekVidi()&&!tiho) setTimeout(osvjeziPrekBadge,600); }
   if(!tiho) setTimeout(()=>{ try{ if(isLive()) porPokreni(); }catch(e){} },800);
   { const e=document.getElementById('nav-loko'); if(e) e.style.display=lokoVidi()?'':'none'; if(lokoVidi()&&!tiho) setTimeout(osvjeziLokoBadge,500); }
-  ['nav-obustave','nav-maticna','nav-prijem'].forEach(id=>{const e=document.getElementById(id); if(e) e.style.display=smijeObracun()?'':'none';});
+  ['nav-obustave','nav-maticna','nav-prijem','nav-ispisi_place','nav-ispisi_kadr'].forEach(id=>{const e=document.getElementById(id); if(e) e.style.display=smijeObracun()?'':'none';});
   // voditelji (bez osobnog dohotka): prekovremeni i loko vožnja ostaju u grupi Evidencija, kao i prije
   { const od=document.getElementById('sg-od'), ev=document.getElementById('sg-ev-vod');
     ['nav-prek','nav-loko'].forEach(id=>{ const e=document.getElementById(id); if(!e) return;
@@ -8611,6 +8623,7 @@ const VRSTE={
   PREK:  ['PREKOVREMENI RAD',1.5,false],
   PSUB:  ['Prekovremeni rad subotom',2.0,false],
   PNED:  ['Prekovremeni rad nedjeljom',2.0,false],
+  PPRAZ: ['Prekovremeni rad na blagdan',2.0,false],
   RSUB:  ['Redovan rad subotom',1.5,false],
   TSUB:  ['Redovan rad subotom na tržnici',1.5,false],
   TNED:  ['Rad na tržnici nedjeljom',2.0,false],
@@ -8626,7 +8639,7 @@ const VRSTE={
   HZZO:  ['BOLOVANJE NA TERET HZZO',0,false],
   KOMP:  ['KOMPLIKACIJE U TRUDNOĆI',0,false],
 };
-const REDOSLIJED=['RED','RPRAZ','DVOK','PRAZ','TSUB','TNED','RSUB','PSUB','PNED','PREK','NOC','GO','PD','SLP','ZAST','TER','BOL','HZZO','KOMP','PRDO'];
+const REDOSLIJED=['RED','RPRAZ','DVOK','PRAZ','TSUB','TNED','RSUB','PSUB','PNED','PPRAZ','PREK','NOC','GO','PD','SLP','ZAST','TER','BOL','HZZO','KOMP','PRDO'];
 
 function danUTjednu(god,mj,dan){ return new Date(god,mj-1,dan).getDay(); } // 0 ned, 6 sub
 
@@ -8639,18 +8652,21 @@ function obracun(P,D){
   const h={}; const dod=(k,x)=>{ if(x>0) h[k]=(h[k]||0)+x; };
   const dnevni=D.dnevniSati||(D.trznica?7:8);
   const dani=D.dani||[]; const imaDan=new Set(dani.map(r=>r.dan));
-  // tržnice: subota koja se plaća po nedjeljnoj satnici (u 11/2026 to je 28.11.); zadano: zadnja subota u mjesecu
-  let trzNed=P.trzniceNedjeljneSubote;
-  if(!Array.isArray(trzNed)){ const zd=new Date(P.god,P.mj,0).getDate(); let z=null; for(let d=zd;d>0;d--){ if(danUTjednu(P.god,P.mj,d)===6){z=d;break;} } trzNed=z?[z]:[]; }
+  // Pravila (Parkovi, 12/2026): prekovremeni radnim danom 1,5; prekovremeni subotom 2,0; redovan rad subotom 1,5 (tržnice i zelenilo);
+  // nedjelja i blagdan 2,0 (i prekovremeni na blagdan); noćni rad 22–06 h 1,5 (sat rada + dodatak 0,5).
+  // Tržnice: subote po nedjeljnoj satnici samo ako su ručno zadane u parametrima mjeseca (u 11/2026 INFOS je 28.11. platio po nedjeljnoj).
+  const trzNed=Array.isArray(P.trzniceNedjeljneSubote)?P.trzniceNedjeljneSubote:[];
   let boSati=0;
   for(const r of dani){
     const w=danUTjednu(P.god,P.mj,r.dan), hol=P.praznici.includes(r.dan), s=r.sati||{};
     const v=k=>+s[k]||0;
-    const rad=v('RAD'), prek=v('PREK'), nedb=v('NEDB');
-    if(hol&&w===0){ dod(D.trznica?'TNED':'PNED',rad+nedb+prek); }
-    else if(hol){ dod('RPRAZ',rad+nedb); dod(w===0||w===6?(D.trznica?(w===0?'TNED':'TSUB'):(w===0?'PNED':'PSUB')):'PREK',prek); }
+    const noc=v('NOC'); let rad=v('RAD'); const prek=v('PREK'), nedb=v('NEDB');
+    // noćni sati upisani bez (dovoljno) sati rada: višak noćnih sati je ujedno i sat rada
+    if(noc>rad+prek+nedb) rad+=noc-(rad+prek+nedb);
+    if(hol&&(w===0||w===6)){ dod(D.trznica?'TNED':'PNED',rad+nedb+prek); } // blagdan vikendom: sve ×2,0
+    else if(hol){ dod('RPRAZ',rad+nedb); dod('PPRAZ',prek); }
     else if(w===6){ const tn=D.trznica&&trzNed.includes(r.dan);
-      dod(D.trznica?(tn?'TNED':'TSUB'):(D.subotaRedovno?'RSUB':'PSUB'),rad+nedb); dod('PSUB',prek); }
+      dod(D.trznica?(tn?'TNED':'TSUB'):'RSUB',rad+nedb); dod('PSUB',prek); }
     else if(w===0){ dod(D.trznica?'TNED':'PNED',rad+nedb+prek); }
     else { dod('RED',rad); dod('PREK',prek); dod('RPRAZ',nedb); }
     dod('PRAZ',v('BLAG')); dod('GO',v('GO')); dod(D.pdPorodiljni?'PRDO':'PD',v('PD')); dod('SLP',v('SLP')); dod('ZAST',v('ZAST')); dod('TER',v('TER'));
@@ -8757,7 +8773,7 @@ function neopOznaka(n){
   return null;
 }
 // sati u JOPPD-u: 10 = sati rada (bez sati rada na blagdan koji su već u blagdanu), 10.0 = sati naknade (GO, blagdan, bolovanje, dopust, zastoj)
-const SATI_RAD=['RED','PRAZ','PREK','PSUB','PNED','RSUB','TSUB','TNED','GO','PD','SLP','ZAST','TER','BOL'];
+const SATI_RAD=['RED','PRAZ','PREK','PSUB','PNED','PPRAZ','RSUB','TSUB','TNED','GO','PD','SLP','ZAST','TER','BOL'];
 const SATI_NAK=['PRAZ','GO','PD','BOL','ZAST','SLP'];
 const PRVI_NEOP=['18','19','20','21','26','60','22','17','65','63','12'];
 const MIROVANJE={HZZO:'5201',PRDO:'5203',KOMP:'5207'};
@@ -9067,6 +9083,10 @@ async function plIzracunaj(){
       if(R.isplata<0) upoz.push('isplata je negativna');
       const zbr=c=>(e.rows_data||[]).reduce((a,r)=>a+(parseFloat(r.sati?.[c])||0),0), boS=zbr('BO'), pdS=zbr('PD');
       if(boS>0&&!k.boVrsta&&(hzzoN.length||boS>=P.fond-16)) upoz.push(`bolovanje ${plSat(boS)} sati – provjerite vrstu (poslodavac / HZZO / komplikacije / porodiljni)`);
+      if(!trz){ const RD={}; (e.rows_data||[]).forEach(r=>RD[+r.dan]=r.sati||{}); const sumS=x=>Object.entries(x||{}).filter(([c])=>c!=='NOC').reduce((a,[,v])=>a+(parseFloat(v)||0),0);
+        const sub=Object.keys(RD).map(Number).filter(dn=>new Date(god,mj-1,dn).getDay()===6&&parseFloat(RD[dn].RAD)>0&&!P.praznici.includes(dn))
+          .filter(dn=>{ const rd=[1,2,3,4,5].map(i=>dn-6+i).filter(x=>x>=1&&!P.praznici.includes(x)); return rd.length>=4&&rd.every(x=>sumS(RD[x])>0); });
+        if(sub.length) upoz.push(`rad subotom (${sub.map(x=>x+'.').join(', ')}) upisan kao redovan rad ×1,5, a radnik je radio cijeli tjedan – ako je to prekovremeni, upisati u prekovremene (×2,0)`); }
       if(pdS>=80&&!k.pdPorodiljni) upoz.push(`plaćeni dopust ${plSat(pdS)} sati – provjerite nije li porodiljni dopust`);
       if(boS>0&&D.boVrsta==='HZZO'&&!hzzoN.length) upoz.push('bolovanje na teret HZZO – upišite iznos naknade HZZO (ručna stavka)');
       return {d,jid,p,D,R,upoz,dodRazlog:dod.rez?.[d.id]?.razlog||'',spremljen:obrM[d.id]||null};
@@ -9236,7 +9256,7 @@ async function plParametriOtvori(){
   document.getElementById('pl-mo-t').textContent=`Parametri obračuna – ${MJ_NOM[L.mj-1]} ${L.god}.`;
   document.getElementById('pl-mo-body').innerHTML=`<div class="fr c2">${f('plp-vb','Vrijednost boda (€)',p.vrijednost_boda,'number','0.0001')}${f('plp-fond','Fond sati',p.fond_sati,'number','1')}</div>
    <div class="fr c2"><div class="fg"><label class="fl">Državni praznici (dani u mjesecu, zarezom)</label><input id="plp-pr" value="${(p.praznici||[]).join(', ')}"></div>
-   <div class="fg"><label class="fl">Tržnice: subote po nedjeljnoj satnici (prazno = zadnja subota)</label><input id="plp-trz" value="${(p.trznice_nedjeljne_subote||[]).join(', ')}"></div></div>
+   <div class="fg"><label class="fl">Tržnice: subote po nedjeljnoj satnici ×2,0 (prazno = nijedna, sve subote ×1,5)</label><input id="plp-trz" value="${(p.trznice_nedjeljne_subote||[]).join(', ')}"></div></div>
    <div class="fr c2">${f('plp-oo','Osnovni osobni odbitak (€)',p.osobni_odbitak)}${f('plp-gr','Granica za višu poreznu stopu (€)',p.granica_vise_stope)}</div>
    <div class="fr c2">${f('plp-m1','MIO I. stup (%)',p.mio1)}${f('plp-m2','MIO II. stup (%)',p.mio2)}</div>
    <div class="fr c2">${f('plp-zo','Doprinos za zdravstveno (na plaću, %)',p.zo??16.5)}<div></div></div>
@@ -10095,13 +10115,19 @@ async function porTab(t){
   let L=data||[];
   if(t==='posl'){ // ista poruka poslana na više primatelja – prikaži jednom
     const g={}; L.forEach(p=>{ const k=p.created_at.slice(0,19)+'|'+p.naslov; (g[k]=g[k]||{...p,primatelji:[]}).primatelji.push({ime:p.za_ime,proc:!!p.procitano_at,id:p.id}); }); L=Object.values(g); }
+  L.forEach(p=>p.ids=p.primatelji?p.primatelji.map(x=>x.id):[p.id]);
   window._porL=L;
   if(!L.length){ el.innerHTML=`<div class="empty"><i class="ti ti-mail"></i><p>${t==='prim'?'Nemate poruka.':'Niste poslali nijednu poruku.'}</p></div>`; return; }
-  el.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:13px">${L.map((p,i)=>`<tr style="border-bottom:1px solid var(--border);cursor:pointer;${t==='prim'&&!p.procitano_at?'font-weight:700;background:#f2f7ff':''}" onclick="porOtvori(${i})">
+  el.innerHTML=`<div style="display:flex;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--border);font-size:12.5px">
+     <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="por-svi" style="width:auto" onchange="document.querySelectorAll('.por-oz').forEach(c=>c.checked=this.checked);porOzn()"> Označi sve</label>
+     <button class="btn bxs bs" id="por-obr-ozn" style="display:none" onclick="porObrisiOznacene()"><i class="ti ti-trash"></i> Obriši označene</button></div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px">${L.map((p,i)=>`<tr style="border-bottom:1px solid var(--border);cursor:pointer;${t==='prim'&&!p.procitano_at?'font-weight:700;background:#f2f7ff':''}" onclick="porOtvori(${i})">
+     <td style="padding:8px 4px 8px 6px;width:22px" onclick="event.stopPropagation()"><input type="checkbox" class="por-oz" value="${i}" style="width:auto" onchange="porOzn()"></td>
      <td style="padding:8px 6px;width:24px">${p.vrsta==='obavijest'?'<i class="ti ti-bell" style="color:#b45309"></i>':'<i class="ti ti-mail"></i>'}</td>
      <td style="padding:8px 6px;white-space:nowrap">${hEsc(t==='prim'?(p.od_ime||'?'):(p.primatelji.length>1?`${p.primatelji.length} primatelja`:p.primatelji[0].ime||'?'))}</td>
      <td style="padding:8px 6px">${hEsc(p.naslov)}<span style="font-weight:400;color:var(--text3)"> – ${hEsc((p.tekst||'').replace(/\s+/g,' ').slice(0,90))}</span></td>
-     <td style="padding:8px 6px;white-space:nowrap;font-size:11.5px;color:var(--text3);text-align:right">${porDat(p.created_at)}${t==='posl'?`<br>pročitalo ${p.primatelji.filter(x=>x.proc).length}/${p.primatelji.length}`:''}</td></tr>`).join('')}</table>`;
+     <td style="padding:8px 6px;white-space:nowrap;font-size:11.5px;color:var(--text3);text-align:right">${porDat(p.created_at)}${t==='posl'?`<br>pročitalo ${p.primatelji.filter(x=>x.proc).length}/${p.primatelji.length}`:''}</td>
+     <td style="padding:8px 6px;width:30px" onclick="event.stopPropagation()"><button class="btn bxs bs" title="Obriši" onclick="porObrisiRed(${i})"><i class="ti ti-trash"></i></button></td></tr>`).join('')}</table>`;
 }
 async function porOtvori(i){
   const p=window._porL[i], t=window._porTab, prim=t==='prim';
@@ -10110,12 +10136,25 @@ async function porOtvori(i){
   document.getElementById('pl-mo-t').textContent=p.naslov;
   document.getElementById('pl-mo-body').innerHTML=`<div style="font-size:12.5px;color:var(--text2);margin-bottom:10px">${prim?`Od: <b>${hEsc(p.od_ime||'')}</b>`:`Za: <b>${hEsc(p.primatelji.map(x=>x.ime+(x.proc?' ✓':'')).join(', '))}</b>`} · ${porDat(p.created_at)}</div>
     <div style="white-space:pre-wrap;font-size:13.5px;line-height:1.5;background:var(--bg3);border-radius:var(--r);padding:12px">${hEsc(p.tekst||'')}</div>
-    <div class="mft">${prim?`<button class="btn bs" onclick="porObrisi(${p.id},'prim')"><i class="ti ti-trash"></i> Obriši</button>`:''}${veza}<button class="btn bs" onclick="closeM('mo-pl')">Zatvori</button>
+    <div class="mft"><button class="btn bs" onclick="porObrisiRed(${i})"><i class="ti ti-trash"></i> Obriši</button>${!prim&&p.primatelji.some(x=>!x.proc)?`<button class="btn bs" title="Briše poruku i kod primatelja koji je još nisu pročitali" onclick="porPovuci(${i})"><i class="ti ti-arrow-back"></i> Povuci kod primatelja</button>`:''}${veza}<button class="btn bs" onclick="closeM('mo-pl')">Zatvori</button>
     ${prim?`<button class="btn bp" onclick="porOdgovori(${i})"><i class="ti ti-arrow-back-up"></i> Odgovori</button>`:''}</div>`;
   openM('mo-pl'); if(prim) porTab('prim');
 }
 function porOdgovori(i){ const p=window._porL[i]; porNova({za:[p.od_id],naslov:(/^Re: /.test(p.naslov)?'':'Re: ')+p.naslov,odg:p.id}); }
-async function porObrisi(id){ await SB.from('poruke').update({obrisao_primatelj:true}).eq('id',id); closeM('mo-pl'); porTab('prim'); porBadge(); }
+// Brisanje: primatelj briše iz svojih primljenih, pošiljatelj iz svojih poslanih (kod drugoga poruka ostaje).
+async function porObrisi(ids,tab){ tab=tab||window._porTab;
+  const {error}=await SB.from('poruke').update(tab==='prim'?{obrisao_primatelj:true}:{obrisao_posiljatelj:true}).in('id',ids);
+  if(error){ alert('Brisanje nije uspjelo: '+error.message); return false; } return true; }
+async function porObrisiRed(i){ const p=window._porL[i]; if(!p) return; if(!confirm('Obrisati poruku „'+p.naslov+'”?')) return;
+  if(await porObrisi(p.ids)){ closeM('mo-pl'); showToast('Poruka obrisana','success'); porTab(window._porTab); porBadge(); } }
+function porOzn(){ const n=document.querySelectorAll('.por-oz:checked').length, b=document.getElementById('por-obr-ozn'); if(b){ b.style.display=n?'':'none'; b.innerHTML=`<i class="ti ti-trash"></i> Obriši označene (${n})`; } }
+async function porObrisiOznacene(){ const I=[...document.querySelectorAll('.por-oz:checked')].map(c=>+c.value); if(!I.length) return;
+  if(!confirm(`Obrisati ${I.length} poruk${I.length===1?'u':(I.length<5?'e':'a')}?`)) return;
+  const ids=I.flatMap(i=>window._porL[i]?.ids||[]); if(await porObrisi(ids)){ showToast(`Obrisano: ${I.length}`,'success'); porTab(window._porTab); porBadge(); } }
+async function porPovuci(i){ const p=window._porL[i]; const ids=p.primatelji.filter(x=>!x.proc).map(x=>x.id);
+  if(!confirm(`Povući poruku kod ${ids.length} primatelja koji je još nisu pročitali? Kod njih će nestati.`)) return;
+  const {error}=await SB.from('poruke').update({obrisao_primatelj:true}).in('id',ids); if(error){ alert(error.message); return; }
+  closeM('mo-pl'); showToast(`Povučeno kod ${ids.length} primatelja`,'success'); porTab('posl'); }
 
 async function porNova(o={}){
   const K=(await porKorisnici()).filter(k=>k.id!==SB_USER?.id), sel=new Set(o.za||[]);
@@ -10173,6 +10212,510 @@ async function prekObavijestiVoditeljima(){
   showToast(`Obavijest poslana voditeljima: ${ok}`,'success');
   addAuditLog?.({userName:CU?.name,action:'poruka_prek_obavijest',target:`${U.mj}/${U.god}`,details:`${ok} voditelja, ${L.length} djelatnika`});
 }
+
+// ══════════════════════════ ISPISI (Plaće i Kadrovska) ══════════════════════════
+// Rubrike "Ispisi plaća" i "Kadrovski ispisi": svaki ispis ima parametre, prikaz na ekranu, ispis/PDF i (gdje ima smisla) Excel.
+const IP_CSS=`.ipd{font-family:Arial,sans-serif;font-size:11.5px;color:#111;background:#fff}
+.ipd .zag{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #2d6b0f;padding-bottom:6px;margin-bottom:10px}
+.ipd h2{font-size:15px;margin:8px 0 4px}.ipd h3{font-size:12.5px;margin:12px 0 4px}
+.ipd table{width:100%;border-collapse:collapse;margin:4px 0 8px}.ipd th,.ipd td{border:1px solid #bbb;padding:3px 5px;vertical-align:top;white-space:nowrap}
+.ipd th{background:#eef3ee;font-size:10.5px;text-align:left}.ipd td.r,.ipd th.r{text-align:right;white-space:nowrap}
+.ipd tr.uk td{font-weight:700;background:#f3f3f3}.ipd tr.gr td{background:#e3eedd;font-weight:700}.ipd tr.su td{font-weight:700;background:#f7faf5}
+.ipd .pot{max-width:640px;margin:0 auto;font-size:13px;line-height:1.65}.ipd .pot h1{text-align:center;font-size:17px;letter-spacing:1px;margin:30px 0 20px}
+.ipd .pot p{margin:0 0 10px;text-align:justify}.ipd .pp{margin-top:46px;display:flex;justify-content:space-between;align-items:flex-end}
+.ipd .pp .pt{text-align:center;min-width:220px}.ipd .pp .pt div{border-top:1px solid #333;margin-top:42px;padding-top:3px}
+.ipd .str{page-break-after:always;margin-bottom:28px}.ipd .str:last-child{page-break-after:auto}
+.ipd .mal{font-size:10px;color:#555}.ipd input.ipv{width:90px;text-align:right;font-size:12px;padding:1px 3px;border:1px solid #9bb}
+.ipd .kv td:first-child{width:45%;color:#333}.ipd .nap{background:#fff8e1;border:1px solid #f0d27a;padding:6px 8px;margin:6px 0;font-size:11px}`;
+
+// ── zajedničko ──
+const ipDanas=()=>new Date().toISOString().slice(0,10);
+function ipT(){ const p=window.POSTAVKE_TVRTKE||{}; const adr=p.adresa||'Bilice II 46D, 21000 Split';
+  return {naziv:p.naziv||'PARKOVI I NASADI d.o.o.',adresa:adr,oib:p.oib||'64789478164',odg:p.odgovorna_osoba||'',mjesto:/split/i.test(adr)?'Splitu':(adr.split(/\d{5}\s*/).pop()||'').trim()||'Splitu'}; }
+function ipZag(naslov,pod){ const t=ipT();
+  return `<div class="zag"><div><b>${hEsc(t.naziv)}</b><br>${hEsc(t.adresa)}<br>OIB: ${hEsc(t.oib)}</div><div style="text-align:right"><b>${naslov}</b>${pod?'<br>'+pod:''}</div></div>`; }
+const ipPodn=()=>`<div class="mal" style="margin-top:8px">Ispisano: ${new Date().toLocaleString('hr-HR')}${CU?.name?' · '+hEsc(CU.name):''}</div>`;
+function ipFmt(v,t){ if(v==null||v==='') return ''; if(t==='e') return plEur(v); if(t==='h') return plSat(v); if(t==='n') return String(v); if(t==='d') return fmtDatHr(v); return hEsc(String(v)); }
+// H: [[naziv,tip]] tip: e=euro, h=sati, n=broj, d=datum; R: nizovi ili {g:'grupa'} ili {s:[...]} (međuzbroj); uk: zbroj
+function ipTab(H,R,uk){
+  const num=t=>t==='e'||t==='h'||t==='n';
+  let h=`<table><thead><tr>${H.map(([l,t])=>`<th${num(t)?' class="r"':''}>${hEsc(l)}</th>`).join('')}</tr></thead><tbody>`;
+  const red=(a,cls)=>`<tr${cls?` class="${cls}"`:''}>${H.map(([,t],i)=>`<td${num(t)?' class="r"':''}>${ipFmt(a[i],t)}</td>`).join('')}</tr>`;
+  R.forEach(r=>{ if(Array.isArray(r)) h+=red(r); else if(r.g!=null) h+=`<tr class="gr"><td colspan="${H.length}">${hEsc(r.g)}</td></tr>`; else if(r.s) h+=red(r.s,'su'); });
+  if(uk) h+=red(uk,'uk'); return h+'</tbody></table>';
+}
+function ipAoa(H,R,uk){ const a=[H.map(x=>x[0])]; R.forEach(r=>{ if(Array.isArray(r)) a.push(r); else if(r.g!=null) a.push([r.g]); else if(r.s) a.push(r.s); }); if(uk) a.push(uk); return a; }
+const ipR2=x=>Math.round((x+Number.EPSILON)*100)/100;
+const ipSum=(R,f)=>ipR2(R.reduce((a,r)=>a+(+f(r)||0),0));
+function ipSatiUk(x){ return ipR2(Object.entries(x?.sati||{}).filter(([k])=>k!=='NOC'&&k!=='DVOK').reduce((a,[,v])=>a+(+v||0),0)); }
+function ipMjNaziv(god,mj){ return `${MJ_NOM[mj-1]} ${god}.`; }
+function ipPotpis(lijevo){ const t=ipT();
+  return `<div class="pp"><div>${lijevo||''}</div><div class="pt">Za poslodavca${t.odg?'<br><b>'+hEsc(t.odg)+'</b>':''}<div>potpis i pečat</div></div></div>`; }
+function ipMjestoDatum(dat,broj){ return `<div style="margin-top:6px">${broj?'Broj: '+hEsc(broj)+'<br>':''}U ${hEsc(ipT().mjesto)}, ${fmtDatHr(dat||ipDanas())}</div>`; }
+
+// ── djelatnik i kadrovski podaci ──
+function ipK(d){ return (window._KD||{})[d?.id]||{}; }
+function ipDatHr2Iso(s){ if(!s) return null; if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10); const m=String(s).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:null; }
+function ipPoc(d){ return ipK(d).datum_pocetka||ipDatHr2Iso(d.dat); }
+function ipKraj(d){ return ipK(d).datum_prestanka||ipDatHr2Iso(d.odlazak)||null; }
+function ipZaposlenNa(d,dan){ const p=ipPoc(d), k=ipKraj(d); if(p&&p>dan) return false; if(k&&k<dan) return false; if(!p&&!k&&d.aktivan===false) return false; return true; }
+function ipZ(d,m,z){ return ipK(d).spol==='Ž'?z:m; }
+function ipStaz(d,naIso){ const k=ipK(d), b=naIso?new Date(naIso+'T12:00:00'):new Date(); const kraj=ipKraj(d); const na=kraj&&kraj<(naIso||ipDanas())?new Date(kraj+'T12:00:00'):b;
+  const u=mkStazU(d,{...k,datum_pocetka:ipPoc(d)},na); if(!u) return {u:null,uk:null};
+  let g=u.g+(+k.staz_prije_god||0), m=u.m+(+k.staz_prije_mj||0), dd=u.d+(+k.staz_prije_dan||0); m+=Math.floor(dd/30); dd%=30; g+=Math.floor(m/12); m%=12;
+  return {u,pr:{g:+k.staz_prije_god||0,m:+k.staz_prije_mj||0,d:+k.staz_prije_dan||0},uk:{g,m,d:dd}}; }
+const ipStT=s=>s?`${s.g} god. ${s.m} mj. ${s.d} dana`:'–';
+function ipDob(k,naIso){ if(!k?.datum_rodjenja) return null; const a=new Date(k.datum_rodjenja+'T12:00:00'), b=naIso?new Date(naIso+'T12:00:00'):new Date(); let g=b.getFullYear()-a.getFullYear(); if(b<new Date(b.getFullYear(),a.getMonth(),a.getDate())) g--; return g; }
+function ipUgovorTxt(d){ const k=ipK(d); return k.ugovor==='određeno'?`na određeno vrijeme${k.odredeno_do?' do '+fmtDatHr(k.odredeno_do):''}`:'na neodređeno vrijeme'; }
+function ipPosao(d){ return ipK(d).naziv_posla||d.rm||''; }
+function ipDjel(jid,svi){ return [...DB.djelatnici].filter(d=>(!jid||d.jid===jid)&&(svi||d.aktivan!==false)).sort((a,b)=>dF(a).localeCompare(dF(b),'hr')); }
+function ipRadniDani(od,doo){ if(!od||!doo||doo<od) return 0; let n=0; for(let t=new Date(od+'T12:00:00');t<=new Date(doo+'T12:00:00');t.setDate(t.getDate()+1)){ const w=t.getDay(); if(w===0||w===6) continue; if(typeof isHoliday==='function'&&isHoliday(t.getFullYear(),t.getMonth()+1,t.getDate())) continue; n++; } return n; }
+
+// ── podaci obračuna plaće ──
+async function ipPlaca(god,mj){
+  if(window._PL&&window._PL.god===god&&window._PL.mj===mj) return window._PL;
+  const g=document.getElementById('pl-god');
+  if(g&&!g.options.length){ g.innerHTML=YEARS.map(y=>`<option value="${y}">${y}</option>`).join('');
+    document.getElementById('pl-mj').innerHTML=MJ_HR.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
+    document.getElementById('pl-jed').innerHTML='<option value="0">Sve jedinice</option>'+DB.jedinice.map(j=>`<option value="${j.id}">${hEsc(j.name)}</option>`).join(''); }
+  document.getElementById('pl-god').value=god; document.getElementById('pl-mj').value=mj;
+  document.getElementById('pl-jed').value='0'; document.getElementById('pl-fil').value=''; document.getElementById('pl-trazi').value='';
+  await plIzracunaj();
+  const L=window._PL; if(!L||L.god!==god||L.mj!==mj) throw new Error(`Za ${ipMjNaziv(god,mj)} nema podataka za obračun (nema evidencije ili greška u izračunu).`);
+  return L;
+}
+const ipIzvor=L=>L.spremljeni?`spremljeni obračun (${new Date(L.spremljeni.kad).toLocaleDateString('hr-HR')})`:'izračun iz evidencije';
+function ipRedovi(L,jid,djId){ return L.rows.filter(r=>(!jid||r.jid===jid)&&(!djId||r.d.id===djId)); }
+// spremljeni obračuni (za godišnje preglede i potvrde)
+async function ipSpremljeni(godOd,godDo,djId){
+  const {data,error}=await sbSve(()=>{ let q=SB.from('placa_obracun').select('id,djelatnik_id,godina,mjesec,rezultat').gte('godina',godOd).lte('godina',godDo).not('rezultat','is',null); if(djId) q=q.eq('djelatnik_id',djId); return q; });
+  if(error) throw error; return data||[];
+}
+
+// ══ POPIS ISPISA ══
+const IP_PARAM={
+  mj:{t:'mj',l:'Mjesec obračuna'}, jed:{t:'jed',l:'Jedinica'}, god:{t:'god',l:'Godina'},
+  djSvi:{t:'dj',l:'Djelatnik',svi:true}, dj:{t:'dj',l:'Djelatnik'}, broj:{t:'txt',l:'Broj (urudžbeni, nije obavezno)'}, dat:{t:'date',l:'Datum izdavanja'},
+};
+const IP_LISTA={
+ pl:[
+  ['Mjesečni obračun',[
+   {id:'listici',n:'Obračunski listići (IP1)',o:'Listić za svakog radnika – za uručenje radniku.',p:['mj','jed','djSvi']},
+   {id:'platna',n:'Platna lista (zbirna)',o:'Svi radnici u tablici: sati, bruto, doprinosi, porez, neto, obustave, isplata. Po jedinicama s međuzbrojem.',p:['mj','jed'],xls:1,land:1},
+   {id:'rekap',n:'Rekapitulacija obračuna',o:'Ukupni iznosi: bruto, doprinosi, porez po općinama, neto, obustave, isplata po bankama, trošak poslodavca.',p:['mj','jed']},
+   {id:'rekapjed',n:'Rekapitulacija po jedinicama',o:'Troškovi plaće po jedinici (mjesto troška) – za knjigovodstvo.',p:['mj'],xls:1,land:1},
+   {id:'vrste',n:'Rekapitulacija po vrstama primitaka',o:'Redovan rad, prekovremeni, GO, bolovanje, minuli rad… – sati i iznosi za knjiženje.',p:['mj','jed'],xls:1},
+   {id:'bolov',n:'Bolovanja i HZZO u obračunu',o:'Tko je imao bolovanje na teret poslodavca ili HZZO i u kojem iznosu.',p:['mj','jed'],xls:1},
+   {id:'usporedba',n:'Usporedba s prethodnim mjesecom',o:'Kontrola prije isplate: kome se bruto ili isplata promijenila više od zadanog iznosa.',p:['mj','jed',{k:'prag',t:'num',l:'Prikaži razliku veću od (€)',def:50}],xls:1,land:1},
+  ]],
+  ['Plaćanja i specifikacije',[
+   {id:'porez',n:'Specifikacija poreza po općinama',o:'Porez na dohodak po općini/gradu prebivališta, s računom i pozivom na broj.',p:['mj',{k:'datisp',t:'date',l:'Datum isplate (za poziv na broj)'},{k:'popis',t:'chk',l:'S popisom radnika'}],xls:1},
+   {id:'doprinosi',n:'Specifikacija doprinosa',o:'MIO I. i II. stup i zdravstveno osiguranje, s računima i pozivom na broj.',p:['mj',{k:'datisp',t:'date',l:'Datum isplate (za poziv na broj)'}],xls:1},
+   {id:'banke',n:'Isplata po bankama',o:'Popis radnika s IBAN-om i iznosom za isplatu, po bankama.',p:['mj','jed'],xls:1},
+   {id:'obustave',n:'Specifikacija obustava po primateljima',o:'Krediti, sindikat, ovrhe… – koliko se uplaćuje kojem primatelju i za koga.',p:['mj'],xls:1},
+   {id:'neop',n:'Neoporezivi primici',o:'Prijevoz, prehrana i ostali neto dodaci po radniku.',p:['mj','jed'],xls:1,land:1},
+  ]],
+  ['Godišnje i za radnika',[
+   {id:'kartica',n:'Kartica plaća radnika',o:'Pregled po mjesecima za godinu (iz spremljenih obračuna).',p:['god','jed','djSvi'],xls:1,land:1},
+   {id:'godrekap',n:'Godišnja rekapitulacija po mjesecima',o:'Ukupno po mjesecima za godinu (iz spremljenih obračuna).',p:['god','jed'],xls:1,land:1},
+   {id:'potplaca',n:'Potvrda o visini plaće',o:'Za banku, kredit, najam… – prosječna neto plaća za zadnjih nekoliko mjeseci i obustave.',p:['dj',{k:'n',t:'sel',l:'Broj mjeseci',opt:[[3,'3 mjeseca'],[6,'6 mjeseci'],[12,'12 mjeseci']],def:3},{k:'dogm',t:'mj',l:'Zadnji mjesec'},{k:'svrha',t:'txt',l:'Svrha (radi čega se izdaje)',def:'ostvarivanja prava kod banke'},{k:'obust',t:'chk',l:'Navedi obustave iz plaće',def:1},'broj','dat']},
+   {id:'hzzo',n:'Podaci o plaći za HZZO (6 mjeseci)',o:'Pomoćni ispis za tiskanicu HZZO kod bolovanja na teret HZZO ili rodiljnog dopusta: bruto i sati za 6 mjeseci prije početka.',p:['dj',{k:'pocm',t:'mj',l:'Mjesec početka bolovanja / dopusta'}],xls:1},
+  ]],
+ ],
+ kd:[
+  ['Potvrde za radnika',[
+   {id:'potzap',n:'Potvrda o zaposlenju',o:'Opća potvrda da je radnik zaposlen (za banku, školu, vrtić, ured…).',p:['dj',{k:'svrha',t:'txt',l:'Svrha (radi čega se izdaje)',def:'ostvarivanja prava kod nadležnih tijela'},{k:'posao',t:'chk',l:'Navedi radno mjesto',def:1},'broj','dat']},
+   {id:'svjed',n:'Svjedodžba o zaposlenju',o:'Pri prestanku ugovora: vrsta poslova i trajanje radnog odnosa (Zakon o radu).',p:['dj','broj','dat']},
+   {id:'staz',n:'Potvrda o radnom stažu',o:'Staž kod nas, staž prije dolaska i ukupni staž na zadani dan.',p:['dj',{k:'nadan',t:'date',l:'Staž na dan'},'broj','dat']},
+   {id:'gopot',n:'Potvrda o iskorištenom godišnjem odmoru',o:'Pri prestanku ugovora: koliko je dana GO iskorišteno u godini (iz evidencije).',p:['dj','god',{k:'pravo',t:'num',l:'Pravo na GO u godini (dana)',def:''},'broj','dat']},
+   {id:'godluka',n:'Obavijest o korištenju godišnjeg odmora',o:'Rješenje/obavijest radniku o trajanju i razdoblju GO (najmanje 15 dana prije korištenja). Bez odabranog radnika – za sve u jedinici.',p:['jed','djSvi','god',{k:'pravo',t:'num',l:'Ukupno dana GO',def:''},{k:'od1',t:'date',l:'1. dio od',def:''},{k:'do1',t:'date',l:'1. dio do',def:''},{k:'od2',t:'date',l:'2. dio od',def:''},{k:'do2',t:'date',l:'2. dio do',def:''},'broj','dat']},
+   {id:'maticni',n:'Evidencija podataka o radniku (matični list)',o:'List A4 iz matične knjige – za jednog radnika ili sve u jedinici.',p:['jed','djSvi'],dir:1},
+  ]],
+  ['Popisi i pregledi',[
+   {id:'popis',n:'Popis zaposlenih na dan',o:'Svi zaposleni na zadani dan s osnovnim podacima.',p:['jed',{k:'nadan',t:'date',l:'Na dan'}],xls:1,land:1},
+   {id:'struktura',n:'Struktura zaposlenih',o:'Broj zaposlenih po spolu, dobi, stručnoj spremi, vrsti ugovora, stažu i jedinicama.',p:['jed',{k:'nadan',t:'date',l:'Na dan'}],xls:1},
+   {id:'golista',n:'Korištenje godišnjeg odmora',o:'Dani GO po mjesecima za svakog radnika (iz evidencije).',p:['god','jed'],xls:1,land:1},
+   {id:'jubilej',n:'Jubilarne nagrade',o:'Tko u godini navršava 5, 10, 15… godina staža.',p:['god','jed',{k:'osn',t:'sel',l:'Staž',opt:[['u','kod nas'],['uk','ukupni']],def:'u'},{k:'god_j',t:'txt',l:'Godine staža',def:'5,10,15,20,25,30,35,40'}],xls:1},
+   {id:'mirovina',n:'Odlazak u mirovinu',o:'Tko do kraja godine navršava zadanu dob (ugovor prestaje s 65 godina i 15 godina staža).',p:['god','jed',{k:'dob',t:'num',l:'Dob',def:65}],xls:1},
+   {id:'fluk',n:'Prijemi i odlasci',o:'Tko je počeo i tko je otišao u razdoblju, s razlogom prestanka.',p:['jed',{k:'od',t:'date',l:'Od',def:new Date().getFullYear()+'-01-01'},{k:'do',t:'date',l:'Do'}],xls:1},
+   {id:'odredeno',n:'Ugovori na određeno i probni rad',o:'Kome ističe ugovor na određeno ili probni rad.',p:['jed',{k:'nadan',t:'date',l:'Od dana'}],xls:1},
+   {id:'stranci',n:'Strani radnici i dozvole',o:'Radnici koji nisu hrvatski državljani, s rokom dozvole za boravak i rad.',p:['jed'],xls:1},
+  ]],
+ ]};
+function ipNadji(sk,id){ for(const [,L] of IP_LISTA[sk]) for(const x of L) if(x.id===id) return x; return null; }
+
+// ══ STRANICE ══
+async function setupPlIspisi(){ ipRender('pl'); }
+async function setupKadrIspisi(){ await ucitajKadr(); ipRender('kd'); }
+window._ipSel={pl:'listici',kd:'potzap'};
+function ipRender(sk){
+  const el=document.getElementById('ip-'+sk); if(!el) return;
+  const sel=window._ipSel[sk];
+  el.innerHTML=`<div style="display:grid;grid-template-columns:minmax(230px,290px) minmax(0,1fr);gap:14px;align-items:start">
+    <div class="card" style="padding:.6rem">${IP_LISTA[sk].map(([g,L])=>`<div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;margin:8px 6px 4px">${hEsc(g)}</div>
+      ${L.map(x=>`<div class="ni${x.id===sel?' active':''}" style="padding:6px 8px;font-size:12.5px;cursor:pointer;border-radius:6px" onclick="ipOdaberi('${sk}','${x.id}')"><i class="ti ${x.xls?'ti-table':'ti-file-text'}"></i> ${hEsc(x.n)}</div>`).join('')}`).join('')}</div>
+    <div><div class="card" style="padding:1rem;margin-bottom:12px" id="ip-${sk}-par"></div><div id="ip-${sk}-out"></div></div></div>`;
+  ipParametri(sk);
+}
+function ipOdaberi(sk,id){ window._ipSel[sk]=id; ipRender(sk); }
+function ipParametri(sk){
+  const x=ipNadji(sk,window._ipSel[sk]); const el=document.getElementById(`ip-${sk}-par`); if(!x||!el) return;
+  const t=new Date(), pm=new Date(t.getFullYear(),t.getMonth()-1,1);
+  const polje=p0=>{ const p=typeof p0==='string'?{k:p0,...IP_PARAM[p0]}:p0, id=`ip-${sk}-${p.k}`;
+    let inp='';
+    if(p.t==='mj') inp=`<div style="display:flex;gap:4px"><select id="${id}-m">${MJ_HR.map((m,i)=>`<option value="${i+1}"${i===pm.getMonth()?' selected':''}>${m}</option>`).join('')}</select><select id="${id}-g">${YEARS.map(y=>`<option${y===pm.getFullYear()?' selected':''}>${y}</option>`).join('')}</select></div>`;
+    else if(p.t==='god') inp=`<select id="${id}">${YEARS.map(y=>`<option${y===t.getFullYear()?' selected':''}>${y}</option>`).join('')}</select>`;
+    else if(p.t==='jed') inp=`<select id="${id}" onchange="ipJedPromjena('${sk}')"><option value="0">Sve jedinice</option>${DB.jedinice.filter(j=>vJ().includes(j.id)).map(j=>`<option value="${j.id}">${hEsc(j.name)}</option>`).join('')}</select>`;
+    else if(p.t==='dj') inp=`<select id="${id}" data-svi="${p.svi?1:''}" style="min-width:240px">${ipDjOpt(sk,p.svi)}</select>`;
+    else if(p.t==='sel') inp=`<select id="${id}">${p.opt.map(([v,l])=>`<option value="${v}"${String(v)===String(p.def)?' selected':''}>${hEsc(l)}</option>`).join('')}</select>`;
+    else if(p.t==='chk') return `<label class="fg" style="margin:0;display:flex;gap:6px;align-items:center;font-size:12.5px;padding-bottom:8px"><input type="checkbox" id="${id}" style="width:auto"${p.def?' checked':''}> ${hEsc(p.l)}</label>`;
+    else if(p.t==='date') inp=`<input type="date" id="${id}" value="${p.def!=null?p.def:ipDanas()}">`;
+    else if(p.t==='num') inp=`<input type="number" id="${id}" value="${p.def??''}" style="width:110px">`;
+    else inp=`<input id="${id}" value="${hEsc(p.def||'')}" style="min-width:${p.k==='svrha'?260:160}px">`;
+    return `<div class="fg" style="margin:0"><label class="fl">${hEsc(p.l)}</label>${inp}</div>`; };
+  el.innerHTML=`<div style="font-weight:700;font-size:14px">${hEsc(x.n)}</div><div style="font-size:12px;color:var(--text2);margin:2px 0 10px">${hEsc(x.o)}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">${x.p.map(polje).join('')}</div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${x.dir?`<button class="btn bp" onclick="ipPokreni('${sk}','ispis')"><i class="ti ti-printer"></i> Ispiši</button>`:
+      `<button class="btn bp" onclick="ipPokreni('${sk}','prikaz')"><i class="ti ti-eye"></i> Prikaži</button><button class="btn bs" onclick="ipPokreni('${sk}','ispis')"><i class="ti ti-printer"></i> Ispis / PDF</button>${x.xls?`<button class="btn bs" onclick="ipPokreni('${sk}','xls')"><i class="ti ti-file-spreadsheet"></i> Excel</button>`:''}`}</div>`;
+  document.getElementById(`ip-${sk}-out`).innerHTML='';
+}
+function ipDjOpt(sk,svi){ const jid=+(document.getElementById(`ip-${sk}-jed`)?.value||0);
+  return (svi?`<option value="">– svi${jid?' u jedinici':''} –</option>`:'<option value="">– odaberite djelatnika –</option>')+ipDjel(jid,true).map(d=>`<option value="${d.id}">${hEsc(dF(d))} ${hEsc(d.sifra||'')}${d.aktivan===false?' (otišao)':''}</option>`).join(''); }
+function ipJedPromjena(sk){ const s=document.getElementById(`ip-${sk}-djSvi`)||document.getElementById(`ip-${sk}-dj`); if(s) s.innerHTML=ipDjOpt(sk,!!s.dataset.svi); }
+function ipV(sk,k){ const e=document.getElementById(`ip-${sk}-${k}`); const m=document.getElementById(`ip-${sk}-${k}-m`);
+  if(m) return {god:+document.getElementById(`ip-${sk}-${k}-g`).value,mj:+m.value};
+  if(!e) return null; if(e.type==='checkbox') return e.checked; if(k==='jed'||k==='god'||k==='n') return +e.value||0; if(k==='dj'||k==='djSvi') return +e.value||0; return e.value; }
+
+async function ipPokreni(sk,nacin){
+  const x=ipNadji(sk,window._ipSel[sk]); const out=document.getElementById(`ip-${sk}-out`);
+  const V=k=>ipV(sk,k);
+  out.innerHTML='<div class="empty"><i class="ti ti-loader-2"></i><p>Pripremam ispis…</p></div>';
+  try{
+    if(!window.POSTAVKE_TVRTKE&&isLive()) await loadPostavkeTvrtkeGlobal();
+    const r=await IP_FN[x.id](V,x);
+    if(!r){ out.innerHTML=''; return; }
+    window._ipZadnji={sk,x,r};
+    out.innerHTML=`<div class="card" style="padding:14px;overflow:auto"><style>${IP_CSS}${r.css||''}</style><div class="ipd" id="ip-${sk}-doc">${r.html}</div></div>`;
+    if(nacin==='ispis') ipIspisi(sk); else if(nacin==='xls') ipExcel(sk);
+  }catch(e){ console.error(e); out.innerHTML=`<div class="al ald">${hEsc(e.message||String(e))}</div>`; }
+}
+function ipIspisi(sk){
+  const z=window._ipZadnji, el=document.getElementById(`ip-${sk}-doc`); if(!z||!el) return;
+  const c=el.cloneNode(true); c.querySelectorAll('input').forEach(i=>i.replaceWith(document.createTextNode(i.value||''))); c.querySelectorAll('button,.noprint').forEach(b=>b.remove());
+  const w=window.open('','_blank'); if(!w){ alert('Dopustite skočne prozore za ispis.'); return; }
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${hEsc(z.r.naslov||z.x.n)}</title><style>@page{size:A4${z.x.land?' landscape':''};margin:12mm}body{margin:0}${IP_CSS}${z.r.css||''}</style></head><body><div class="ipd">${c.innerHTML}</div></body></html>`);
+  w.document.close(); setTimeout(()=>w.print(),400);
+}
+function ipExcel(sk){
+  const z=window._ipZadnji; if(!z?.r?.aoa){ alert('Ovaj ispis nema Excel.'); return; }
+  const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(z.r.aoa); try{ xlsxEurStupci(ws); }catch(e){}
+  XLSX.utils.book_append_sheet(wb,ws,z.x.n.replace(/[\\/?*[\]:]/g,'').slice(0,31));
+  XLSX.writeFile(wb,`${(z.r.naslov||z.x.n).replace(/[^\wčćžšđČĆŽŠĐ -]/g,'').replace(/\s+/g,'_')}.xlsx`);
+}
+
+// ══ IZRADA ISPISA ══
+const IP_FN={};
+const ipJedTxt=jid=>jid?jN(jid):'sve jedinice';
+function ipTraziDj(V,k){ const id=V(k||'dj'); if(!id) throw new Error('Odaberite djelatnika.'); const d=DB.djelatnici.find(x=>x.id===id); if(!d) throw new Error('Djelatnik nije pronađen.'); return d; }
+
+// ── PLAĆE: mjesečni ──
+IP_FN.listici=async V=>{ const {god,mj}=V('mj'); const L=await ipPlaca(god,mj); const R=ipRedovi(L,V('jed'),V('djSvi'));
+  if(!R.length) throw new Error('Nema radnika za odabrane uvjete.');
+  return {naslov:`Obračunski listići ${mj}-${god}`,css:PL_CSS,html:`<div class="nap noprint">${R.length} listića · ${ipIzvor(L)}</div>`+R.map(plListicHtml).join('')}; };
+
+IP_FN.platna=async V=>{ const {god,mj}=V('mj'), jid=V('jed'); const L=await ipPlaca(god,mj); const R=ipRedovi(L,jid);
+  const H=[['Šifra'],['Djelatnik'],['Sati','h'],['Bruto','e'],['Minuli','e'],['Bruto ukupno','e'],['MIO I','e'],['MIO II','e'],['Dohodak','e'],['Odbitak','e'],['Porez','e'],['Neto','e'],['Neto dodaci','e'],['HZZO','e'],['Obustave','e'],['Isplata','e']];
+  const red=r=>{ const x=r.R; return [r.d.sifra,dF(r.d),ipSatiUk(x),x.bruto,x.minuli,x.brutoUk,x.mio1,x.mio2,x.dohodak,x.odbitak,x.porez,x.neto,x.ukNetoDod,x.ukHz,x.ukOb,x.isplata]; };
+  const zbr=(A,naz)=>{ const s=['',naz]; for(let i=2;i<H.length;i++) s.push(ipR2(A.reduce((a,r)=>a+(+red(r)[i]||0),0))); return s; };
+  const T=[]; const jedi=[...new Set(R.map(r=>r.jid))].sort((a,b)=>jN(a).localeCompare(jN(b),'hr'));
+  if(jid) R.forEach(r=>T.push(red(r))); else jedi.forEach(j=>{ const A=R.filter(r=>r.jid===j); T.push({g:jN(j)+` (${A.length})`}); A.forEach(r=>T.push(red(r))); T.push({s:zbr(A,'Ukupno '+jN(j))}); });
+  const uk=zbr(R,`UKUPNO (${R.length} radnika)`);
+  return {naslov:`Platna lista ${mj}-${god}`,html:ipZag('Platna lista',`${ipMjNaziv(god,mj)} · ${hEsc(ipJedTxt(jid))}`)+ipTab(H,T,uk)+`<div class="mal">Izvor: ${ipIzvor(L)}</div>`+ipPodn(),aoa:ipAoa(H,T,uk)}; };
+
+IP_FN.rekap=async V=>{ const {god,mj}=V('mj'); await ipPlaca(god,mj); document.getElementById('pl-jed').value=String(V('jed')||0);
+  const h=plRekapHtml(); document.getElementById('pl-jed').value='0'; return {naslov:`Rekapitulacija ${mj}-${god}`,css:PL_CSS,html:h}; };
+
+IP_FN.rekapjed=async V=>{ const {god,mj}=V('mj'); const L=await ipPlaca(god,mj); const zoSt=+(L.Pp.zo??16.5);
+  const H=[['Jedinica'],['Radnika','n'],['Sati','h'],['Bruto ukupno','e'],[`Zdravstveno ${String(zoSt).replace('.',',')} %`,'e'],['Doprinosi iz plaće','e'],['Porez','e'],['Neto','e'],['Neto dodaci','e'],['HZZO','e'],['Obustave','e'],['Isplata','e'],['Trošak poslodavca','e']];
+  const red=(n,A)=>{ const bruto=ipSum(A,r=>r.R.brutoUk), zo=ipSum(A,r=>ipR2(r.R.brutoUk*zoSt/100)), nd=ipSum(A,r=>r.R.ukNetoDod), hz=ipSum(A,r=>r.R.ukHz);
+    return [n,A.length,ipSum(A,r=>ipSatiUk(r.R)),bruto,zo,ipSum(A,r=>r.R.mio1+r.R.mio2),ipSum(A,r=>r.R.porez),ipSum(A,r=>r.R.neto),nd,hz,ipSum(A,r=>r.R.ukOb),ipSum(A,r=>r.R.isplata),ipR2(bruto+zo+nd+hz)]; };
+  const jedi=[...new Set(L.rows.map(r=>r.jid))].sort((a,b)=>jN(a).localeCompare(jN(b),'hr'));
+  const T=jedi.map(j=>red(jN(j),L.rows.filter(r=>r.jid===j))), uk=red('UKUPNO',L.rows);
+  return {naslov:`Rekapitulacija po jedinicama ${mj}-${god}`,html:ipZag('Rekapitulacija plaće po jedinicama',ipMjNaziv(god,mj))+ipTab(H,T,uk)+'<div class="mal">Trošak poslodavca = bruto + doprinos za zdravstveno + neto dodaci + HZZO. Izvor: '+ipIzvor(L)+'</div>'+ipPodn(),aoa:ipAoa(H,T,uk)}; };
+
+IP_FN.vrste=async V=>{ const {god,mj}=V('mj'), jid=V('jed'); const L=await ipPlaca(god,mj); const R=ipRedovi(L,jid);
+  const M={}, dod=(grupa,naz,sati,iz)=>{ const k=grupa+'|'+naz; const m=M[k]||(M[k]={grupa,naz,n:0,sati:0,iz:0}); m.n++; m.sati+=+sati||0; m.iz+=+iz||0; };
+  R.forEach(r=>{ r.R.stavke.forEach(s=>dod('Bruto',s.naziv,s.sati,s.iznos)); if(r.R.minuli) dod('Bruto','MINULI RAD',null,r.R.minuli);
+    r.R.netoDodaci.forEach(n=>dod('Neto dodaci (neoporezivo)',n.naziv,null,n.iznos)); r.R.hzzoNeto.forEach(n=>dod('Na teret HZZO',n.naziv,null,n.iznos)); });
+  const H=[['Vrsta primitka'],['Radnika','n'],['Sati','h'],['Iznos','e']]; const T=[];
+  ['Bruto','Neto dodaci (neoporezivo)','Na teret HZZO'].forEach(g=>{ const A=Object.values(M).filter(m=>m.grupa===g).sort((a,b)=>b.iz-a.iz); if(!A.length) return;
+    T.push({g}); A.forEach(m=>T.push([m.naz,m.n,m.sati?ipR2(m.sati):'',ipR2(m.iz)])); T.push({s:['Ukupno – '+g.toLowerCase(),'',ipR2(A.reduce((a,m)=>a+m.sati,0))||'',ipR2(A.reduce((a,m)=>a+m.iz,0))]}); });
+  const bruto=ipSum(R,r=>r.R.brutoUk);
+  const kontrola=`<div class="mal">Kontrola: zbroj bruto stavki = ${plEur(ipR2(Object.values(M).filter(m=>m.grupa==='Bruto').reduce((a,m)=>a+m.iz,0)))} €, bruto ukupno u obračunu = ${plEur(bruto)} €. Izvor: ${ipIzvor(L)}</div>`;
+  return {naslov:`Primici po vrstama ${mj}-${god}`,html:ipZag('Rekapitulacija po vrstama primitaka',`${ipMjNaziv(god,mj)} · ${hEsc(ipJedTxt(jid))}`)+ipTab(H,T)+kontrola+ipPodn(),aoa:ipAoa(H,T)}; };
+
+IP_FN.bolov=async V=>{ const {god,mj}=V('mj'), jid=V('jed'); const L=await ipPlaca(god,mj);
+  const R=ipRedovi(L,jid).filter(r=>r.R.stavke.some(s=>['BOL','HZZO','KOMP','PRDO'].includes(s.k))||r.R.ukHz);
+  const st=(r,k)=>r.R.stavke.find(s=>s.k===k)||{};
+  const H=[['Šifra'],['Djelatnik'],['Jedinica'],['Vrsta'],['Bolovanje do 42 dana – sati','h'],['Iznos (poslodavac)','e'],['HZZO / komplikacije / rodiljni – sati','h'],['Naknada HZZO (neto)','e']];
+  const T=R.map(r=>[r.d.sifra,dF(r.d),jN(r.jid),({BOL:'poslodavac',HZZO:'HZZO',KOMP:'komplikacije',PRDO:'rodiljni'})[r.D.boVrsta]||r.D.boVrsta||'',st(r,'BOL').sati||'',st(r,'BOL').iznos||'',ipR2((st(r,'HZZO').sati||0)+(st(r,'KOMP').sati||0)+(st(r,'PRDO').sati||0))||'',r.R.ukHz||'']);
+  const uk=['','UKUPNO ('+R.length+')','','',ipSum(R,r=>st(r,'BOL').sati),ipSum(R,r=>st(r,'BOL').iznos),ipSum(R,r=>(st(r,'HZZO').sati||0)+(st(r,'KOMP').sati||0)+(st(r,'PRDO').sati||0)),ipSum(R,r=>r.R.ukHz)];
+  return {naslov:`Bolovanja ${mj}-${god}`,html:ipZag('Bolovanja i HZZO u obračunu plaće',`${ipMjNaziv(god,mj)} · ${hEsc(ipJedTxt(jid))}`)+(R.length?ipTab(H,T,uk):'<p>Nema bolovanja u ovom obračunu.</p>')+ipPodn(),aoa:ipAoa(H,T,uk)}; };
+
+IP_FN.usporedba=async V=>{ const {god,mj}=V('mj'), jid=V('jed'), prag=+V('prag')||0;
+  const pg=mj===1?god-1:god, pmj=mj===1?12:mj-1;
+  const Lp=await ipPlaca(pg,pmj); const P={}; Lp.rows.forEach(r=>P[r.d.id]=r); const izvP=ipIzvor(Lp);
+  const L=await ipPlaca(god,mj); const C={}; L.rows.forEach(r=>C[r.d.id]=r);
+  const ids=[...new Set([...Object.keys(P),...Object.keys(C)])].map(Number);
+  const H=[['Šifra'],['Djelatnik'],['Jedinica'],[`Bruto ${pmj}/${pg}`,'e'],[`Bruto ${mj}/${god}`,'e'],['Razlika bruto','e'],[`Isplata ${pmj}/${pg}`,'e'],[`Isplata ${mj}/${god}`,'e'],['Razlika isplata','e'],['Napomena']];
+  const T=[]; ids.forEach(id=>{ const a=P[id], b=C[id], r=b||a; if(jid&&r.jid!==jid) return;
+    const bA=a?.R.brutoUk||0, bB=b?.R.brutoUk||0, iA=a?.R.isplata||0, iB=b?.R.isplata||0;
+    const nap=!a?'novi u obračunu':(!b?'nema ga u ovom mjesecu':'');
+    if(!nap&&Math.abs(bB-bA)<=prag&&Math.abs(iB-iA)<=prag) return;
+    T.push([r.d.sifra,dF(r.d),jN(r.jid),a?bA:'',b?bB:'',ipR2(bB-bA),a?iA:'',b?iB:'',ipR2(iB-iA),nap]); });
+  T.sort((x,y)=>Math.abs(y[5])-Math.abs(x[5]));
+  const RA=Lp.rows.filter(r=>!jid||r.jid===jid), RB=L.rows.filter(r=>!jid||r.jid===jid);
+  const uk=['','UKUPNO svi radnici','',ipSum(RA,r=>r.R.brutoUk),ipSum(RB,r=>r.R.brutoUk),ipR2(ipSum(RB,r=>r.R.brutoUk)-ipSum(RA,r=>r.R.brutoUk)),ipSum(RA,r=>r.R.isplata),ipSum(RB,r=>r.R.isplata),ipR2(ipSum(RB,r=>r.R.isplata)-ipSum(RA,r=>r.R.isplata)),`${RA.length} → ${RB.length} radnika`];
+  return {naslov:`Usporedba ${pmj}-${pg} i ${mj}-${god}`,html:ipZag('Usporedba s prethodnim mjesecom',`${ipMjNaziv(pg,pmj)} → ${ipMjNaziv(god,mj)} · ${hEsc(ipJedTxt(jid))}`)+
+    `<div class="nap noprint">Prikazani su radnici kojima se bruto ili isplata promijenila više od ${plEur(prag)} € (${T.length}). Prethodni mjesec: ${izvP}; ovaj mjesec: ${ipIzvor(L)}.</div>`+ipTab(H,T,uk)+ipPodn(),aoa:ipAoa(H,T,uk)}; };
+
+// ── PLAĆE: plaćanja ──
+async function ipCfg(){ try{ return await plIsplataCfg(); }catch(e){ return {}; } }
+IP_FN.porez=async V=>{ const {god,mj}=V('mj'); const L=await ipPlaca(god,mj); const cfg=await ipCfg(); const oz=JOPPD.oznakaIzvjesca(V('datisp')||ipDanas()), oib=ipT().oib;
+  const M={}; L.rows.filter(r=>r.R.porez>0).forEach(r=>{ const s=String(r.p?.opcina_sifra||'').padStart(5,'0'); const m=M[s]||(M[s]={s,naz:cfg.porezRacuni?.[s]?.naziv||r.p?.grad||'?',iban:cfg.porezRacuni?.[s]?.iban||'',L:[],iz:0}); m.L.push(r); m.iz=ipR2(m.iz+r.R.porez); });
+  const A=Object.values(M).sort((a,b)=>a.naz.localeCompare(b.naz,'hr')); const popis=V('popis');
+  const H=[['Šifra općine'],['Općina / grad'],['Račun (IBAN)'],['Poziv na broj'],['Radnika','n'],['Porez','e']]; const T=[];
+  A.forEach(m=>{ T.push([m.s,m.naz,m.iban||'NEMA RAČUNA U POSTAVKAMA',`HR68 1880-${oib}-${oz}`,m.L.length,m.iz]); if(popis) m.L.forEach(r=>T.push(['','   '+r.d.sifra+' '+dF(r.d),'','','',r.R.porez])); });
+  const uk=['','UKUPNO','','',ipSum(A,m=>m.L.length),ipSum(A,m=>m.iz)];
+  return {naslov:`Porez po općinama ${mj}-${god}`,html:ipZag('Specifikacija poreza na dohodak po općinama',`${ipMjNaziv(god,mj)} · oznaka JOPPD ${oz}`)+ipTab(H,T,uk)+`<div class="mal">Porez se uplaćuje općini/gradu prebivališta radnika. Izvor: ${ipIzvor(L)}</div>`+ipPodn(),aoa:ipAoa(H,T,uk)}; };
+
+IP_FN.doprinosi=async V=>{ const {god,mj}=V('mj'); const L=await ipPlaca(god,mj); const cfg=await ipCfg(), D=cfg.doprinosi||{}; const oz=JOPPD.oznakaIzvjesca(V('datisp')||ipDanas()), oib=ipT().oib;
+  const zoSt=+(L.Pp.zo??16.5), R=L.rows;
+  const osnMio=ipSum(R,r=>r.R.brutoUk), mio1=ipSum(R,r=>r.R.mio1), mio2=ipSum(R,r=>r.R.mio2), zo=ipSum(R,r=>ipR2(r.R.brutoUk*zoSt/100)), olak=ipSum(R,r=>r.R.olaksicaMIO);
+  const H=[['Doprinos'],['Primatelj'],['Račun (IBAN)'],['Poziv na broj'],['Radnika','n'],['Iznos','e']];
+  const T=[[`MIO I. stup (${L.P.mioI} %, iz plaće)`,D.mio1?.naziv||'Državni proračun',D.mio1?.iban||'',`HR68 8168-${oib}-${oz}`,R.filter(r=>r.R.mio1>0).length,mio1],
+    [`MIO II. stup (${L.P.mioII} %, iz plaće)`,D.mio2?.naziv||'MIO II. stup',D.mio2?.iban||'',`HR68 2283-${oib}-${oz}`,R.filter(r=>r.R.mio2>0).length,mio2],
+    [`Zdravstveno osiguranje (${String(zoSt).replace('.',',')} %, na plaću)`,D.zo?.naziv||'HZZO',D.zo?.iban||'',`HR68 8486-${oib}-${oz}`,R.filter(r=>r.R.brutoUk>0&&r.p?.joppd_stjecatelj!=='0010').length,zo]];
+  const uk=['UKUPNO','','','','',ipR2(mio1+mio2+zo)];
+  const dod=`<table class="kv" style="max-width:520px"><tr><td>Bruto plaće (osnovica za MIO II. i ZO)</td><td class="r">${plEur(osnMio)}</td></tr><tr><td>Olakšica na MIO I. stup (niže plaće)</td><td class="r">${plEur(olak)}</td></tr><tr><td>Radnika s olakšicom</td><td class="r">${R.filter(r=>r.R.olaksicaMIO>0).length}</td></tr></table>`;
+  return {naslov:`Doprinosi ${mj}-${god}`,html:ipZag('Specifikacija doprinosa',`${ipMjNaziv(god,mj)} · oznaka JOPPD ${oz}`)+ipTab(H,T,uk)+dod+`<div class="mal">Izvor: ${ipIzvor(L)}. Zdravstveno se ne obračunava radnicima s oznakom stjecatelja 0010.</div>`+ipPodn(),aoa:ipAoa(H,T,uk)}; };
+
+IP_FN.banke=async V=>{ const {god,mj}=V('mj'), jid=V('jed'); const L=await ipPlaca(god,mj); const R=ipRedovi(L,jid).filter(r=>r.R.isplata>0);
+  const B={}; R.forEach(r=>{ const b=r.p?.iban?(r.p?.banka||'nepoznata banka'):'BEZ IBAN-a'; (B[b]=B[b]||[]).push(r); });
+  const H=[['Šifra'],['Djelatnik'],['OIB'],['IBAN'],['Iznos','e']]; const T=[];
+  Object.keys(B).sort((a,b)=>a.localeCompare(b,'hr')).forEach(b=>{ const A=B[b].sort((x,y)=>dF(x.d).localeCompare(dF(y.d),'hr')); T.push({g:`${b} (${A.length})`}); A.forEach(r=>T.push([r.d.sifra,dF(r.d),r.d.oib||'',r.p?.iban||'',r.R.isplata])); T.push({s:['','Ukupno '+b,'','',ipSum(A,r=>r.R.isplata)]}); });
+  const uk=['',`UKUPNO (${R.length})`,'','',ipSum(R,r=>r.R.isplata)];
+  return {naslov:`Isplata po bankama ${mj}-${god}`,html:ipZag('Isplata plaće po bankama',`${ipMjNaziv(god,mj)} · ${hEsc(ipJedTxt(jid))}`)+ipTab(H,T,uk)+ipPodn(),aoa:ipAoa(H,T,uk)}; };
+
+IP_FN.obustave=async V=>{ const {god,mj}=V('mj'); const L=await ipPlaca(god,mj);
+  let OB={}; try{ const {data}=await sbSve(()=>SB.from('placa_obustave').select('id,iban_primatelja,poziv_na_broj,primatelj')); (data||[]).forEach(o=>OB[o.id]=o); }catch(e){}
+  const M={}; L.rows.forEach(r=>r.R.obustave.forEach(o=>{ if(!o.iznos) return; const k=o.naziv; (M[k]=M[k]||[]).push({r,o}); }));
+  const H=[['Šifra'],['Djelatnik'],['Vrsta'],['IBAN primatelja'],['Poziv na broj'],['Iznos','e']]; const T=[];
+  Object.keys(M).sort((a,b)=>a.localeCompare(b,'hr')).forEach(k=>{ const A=M[k]; T.push({g:`${k} (${A.length})`});
+    A.sort((x,y)=>dF(x.r.d).localeCompare(dF(y.r.d),'hr')).forEach(({r,o})=>{ const z=OB[o.obustavaId]||{}; T.push([r.d.sifra,dF(r.d),o.vrsta||'',z.iban_primatelja||'',z.poziv_na_broj||'',o.iznos]); });
+    T.push({s:['','Ukupno '+k,'','','',ipR2(A.reduce((a,x)=>a+x.o.iznos,0))]}); });
+  const sve=Object.values(M).flat(); const uk=['','UKUPNO','','','',ipR2(sve.reduce((a,x)=>a+x.o.iznos,0))];
+  return {naslov:`Obustave ${mj}-${god}`,html:ipZag('Specifikacija obustava po primateljima',ipMjNaziv(god,mj))+(sve.length?ipTab(H,T,uk):'<p>Nema obustava.</p>')+ipPodn(),aoa:ipAoa(H,T,uk)}; };
+
+IP_FN.neop=async V=>{ const {god,mj}=V('mj'), jid=V('jed'); const L=await ipPlaca(god,mj); const R=ipRedovi(L,jid).filter(r=>r.R.ukNetoDod>0);
+  const vr=[...new Set(R.flatMap(r=>r.R.netoDodaci.map(n=>n.naziv)))].sort((a,b)=>(a==='PRIJEVOZ'?-1:b==='PRIJEVOZ'?1:a.localeCompare(b,'hr')));
+  const H=[['Šifra'],['Djelatnik'],['Jedinica'],...vr.map(v=>[v==='Troškovi prehrane radnika u paušalnom iznosu'?'Prehrana':v,'e']),['Ukupno','e']];
+  const T=R.map(r=>[r.d.sifra,dF(r.d),jN(r.jid),...vr.map(v=>ipR2(r.R.netoDodaci.filter(n=>n.naziv===v).reduce((a,n)=>a+n.iznos,0))||''),r.R.ukNetoDod]);
+  const uk=['',`UKUPNO (${R.length})`,'',...vr.map(v=>ipSum(R,r=>r.R.netoDodaci.filter(n=>n.naziv===v).reduce((a,n)=>a+n.iznos,0))),ipSum(R,r=>r.R.ukNetoDod)];
+  return {naslov:`Neoporezivi primici ${mj}-${god}`,html:ipZag('Neoporezivi primici',`${ipMjNaziv(god,mj)} · ${hEsc(ipJedTxt(jid))}`)+ipTab(H,T,uk)+ipPodn(),aoa:ipAoa(H,T,uk)}; };
+
+// ── PLAĆE: godišnje i potvrde ──
+IP_FN.kartica=async V=>{ const god=V('god'), jid=V('jed'), djId=V('djSvi');
+  const S=await ipSpremljeni(god,god,djId||null); if(!S.length) throw new Error(`Za ${god}. nema spremljenih obračuna. Obračun se sprema u Plaćama gumbom „Spremi obračun”.`);
+  const po={}; S.forEach(o=>(po[o.djelatnik_id]=po[o.djelatnik_id]||[]).push(o));
+  const D=Object.keys(po).map(Number).map(id=>DB.djelatnici.find(d=>d.id===id)).filter(d=>d&&(!jid||d.jid===jid)).sort((a,b)=>dF(a).localeCompare(dF(b),'hr'));
+  if(!D.length) throw new Error('Nema spremljenih obračuna za odabrane radnike.');
+  const H=[['Mjesec'],['Sati','h'],['Bruto','e'],['MIO I','e'],['MIO II','e'],['Dohodak','e'],['Odbitak','e'],['Porez','e'],['Neto','e'],['Neto dodaci','e'],['HZZO','e'],['Obustave','e'],['Isplata','e']];
+  const red=x=>[ipSatiUk(x),x.brutoUk,x.mio1,x.mio2,x.dohodak,x.odbitak,x.porez,x.neto,x.ukNetoDod,x.ukHz,x.ukOb,x.isplata];
+  let html='', aoa=[];
+  D.forEach(d=>{ const A=po[d.id].sort((a,b)=>a.mjesec-b.mjesec); const T=A.map(o=>[MJ_HR[o.mjesec-1],...red(o.rezultat)]);
+    const uk=['UKUPNO',...red({}).map((_,i)=>ipR2(A.reduce((a,o)=>a+(+red(o.rezultat)[i]||0),0)))];
+    html+=`<div class="str">${ipZag('Kartica plaća radnika',`${god}. godina`)}<div style="margin-bottom:6px"><b>${hEsc(d.sifra||'')} ${hEsc(dF(d))}</b> · OIB ${hEsc(d.oib||'')} · ${hEsc(jN(d.jid))}</div>${ipTab(H,T,uk)}<div class="mal">Iz spremljenih obračuna (${A.length} mj.).</div></div>`;
+    aoa.push([d.sifra+' '+dF(d)],...ipAoa(H,T,uk),[]); });
+  return {naslov:`Kartica plaća ${god}`,html,aoa}; };
+
+IP_FN.godrekap=async V=>{ const god=V('god'), jid=V('jed'); const S=(await ipSpremljeni(god,god)).filter(o=>!jid||DB.djelatnici.find(d=>d.id===o.djelatnik_id)?.jid===jid);
+  if(!S.length) throw new Error(`Za ${god}. nema spremljenih obračuna.`);
+  const zo=16.5; const H=[['Mjesec'],['Radnika','n'],['Bruto','e'],['MIO I','e'],['MIO II','e'],['Zdravstveno','e'],['Porez','e'],['Neto','e'],['Neto dodaci','e'],['HZZO','e'],['Obustave','e'],['Isplata','e'],['Trošak poslodavca','e']];
+  const red=A=>{ const b=ipSum(A,o=>o.rezultat.brutoUk), z=ipSum(A,o=>ipR2(o.rezultat.brutoUk*zo/100)), nd=ipSum(A,o=>o.rezultat.ukNetoDod), hz=ipSum(A,o=>o.rezultat.ukHz);
+    return [A.length,b,ipSum(A,o=>o.rezultat.mio1),ipSum(A,o=>o.rezultat.mio2),z,ipSum(A,o=>o.rezultat.porez),ipSum(A,o=>o.rezultat.neto),nd,hz,ipSum(A,o=>o.rezultat.ukOb),ipSum(A,o=>o.rezultat.isplata),ipR2(b+z+nd+hz)]; };
+  const mj=[...new Set(S.map(o=>o.mjesec))].sort((a,b)=>a-b); const T=mj.map(m=>[MJ_HR[m-1],...red(S.filter(o=>o.mjesec===m))]);
+  const u=red(S); u[0]=''; const uk=['UKUPNO',...u];
+  return {naslov:`Godišnja rekapitulacija ${god}`,html:ipZag('Godišnja rekapitulacija plaća',`${god}. · ${hEsc(ipJedTxt(jid))}`)+ipTab(H,T,uk)+`<div class="mal">Iz spremljenih obračuna. Zdravstveno ${zo} %.</div>`+ipPodn(),aoa:ipAoa(H,T,uk)}; };
+
+function ipMjeseciUnazad(god,mj,n){ const a=[]; for(let i=n-1;i>=0;i--){ const t=new Date(god,mj-1-i,1); a.push({god:t.getFullYear(),mj:t.getMonth()+1}); } return a; }
+function ipPrZbroj(tid){ const t=document.getElementById(tid); if(!t) return; const v=[...t.querySelectorAll('input.ipv')].map(i=>parseFloat(String(i.value).replace(/\./g,'').replace(',','.'))||0);
+  const n=v.filter(x=>x>0).length, s=v.reduce((a,x)=>a+x,0); const p=document.getElementById(tid+'-pr'); if(p) p.textContent=plEur(n?s/n:0);
+  const u=document.getElementById(tid+'-uk'); if(u) u.textContent=plEur(s); const pt=document.getElementById(tid+'-txt'); if(pt) pt.textContent=plEur(n?s/n:0); }
+IP_FN.potplaca=async V=>{ const d=ipTraziDj(V); const n=+V('n')||3, {god,mj}=V('dogm'); const M=ipMjeseciUnazad(god,mj,n);
+  const S=await ipSpremljeni(M[0].god,god,d.id); const nadji=m=>S.find(o=>o.godina===m.god&&o.mjesec===m.mj)?.rezultat;
+  if(window._PL) window._PL.rows.forEach(r=>{ if(r.d.id===d.id&&!S.some(o=>o.godina===window._PL.god&&o.mjesec===window._PL.mj)) S.push({godina:window._PL.god,mjesec:window._PL.mj,rezultat:r.R}); });
+  const k=ipK(d), z=(m,f)=>ipZ(d,m,f), tid='ip-pot-'+Date.now(); let nedost=0;
+  const redovi=M.map(m=>{ const x=nadji(m); if(!x) nedost++; const v=x?String(x.neto.toFixed(2)).replace('.',','):'';
+    return `<tr><td>${MJ_HR[m.mj-1]} ${m.god}.</td><td class="r">${x?plEur(x.brutoUk):''}</td><td class="r"><input class="ipv" value="${v}" oninput="ipPrZbroj('${tid}')"></td></tr>`; }).join('');
+  let obHtml='';
+  if(V('obust')){ const {data}=await SB.from('placa_obustave').select('naziv,vrsta,iznos,posto,vrijedi_do,aktivna').eq('djelatnik_id',d.id).eq('aktivna',true);
+    const A=(data||[]).filter(o=>!o.vrijedi_do||o.vrijedi_do>=ipDanas()).filter(o=>o.vrsta!=='sindikat');
+    obHtml=A.length?`<p>Iz plaće ${z('radnika','radnice')} mjesečno se obustavlja:</p><table style="max-width:560px"><tr><th>Obustava</th><th class="r">Mjesečno</th><th>Do</th></tr>${A.map(o=>`<tr><td>${hEsc(o.naziv)}</td><td class="r">${o.iznos!=null?plEur(o.iznos)+' €':plSat(o.posto)+' %'}</td><td>${o.vrijedi_do?fmtDatHr(o.vrijedi_do):''}</td></tr>`).join('')}</table>`
+      :`<p>Plaća ${z('radnika','radnice')} nije opterećena obustavama (kreditima, ovrhama ni administrativnim zabranama).</p>`; }
+  const html=`<div class="pot">${ipZag('','')}${ipMjestoDatum(V('dat'),V('broj'))}<h1>POTVRDA O VISINI PLAĆE</h1>
+   <p>Potvrđujemo da je <b>${hEsc(dF(d).toUpperCase())}</b>${k.datum_rodjenja?', rođen'+z('','a')+' '+fmtDatHr(k.datum_rodjenja):''}, OIB ${hEsc(d.oib||'________')}, ${k.prebivaliste?'s prebivalištem '+hEsc(k.prebivaliste)+', ':''}zaposlen${z('','a')} u našem društvu od ${fmtDatHr(ipPoc(d))||'________'} ${ipUgovorTxt(d)}${ipPosao(d)?', na radnom mjestu '+hEsc(ipPosao(d)):''}.</p>
+   <p>Isplaćene plaće u posljednjih ${n} mjeseci:</p>
+   <table id="${tid}" style="max-width:560px"><tr><th>Mjesec</th><th class="r">Bruto plaća (€)</th><th class="r">Neto plaća (€)</th></tr>${redovi}
+    <tr class="uk"><td>Ukupno neto</td><td></td><td class="r" id="${tid}-uk"></td></tr><tr class="uk"><td>Prosječna mjesečna neto plaća</td><td></td><td class="r" id="${tid}-pr"></td></tr></table>
+   <p>Prosječna mjesečna neto plaća za navedeno razdoblje iznosi <b><span id="${tid}-txt"></span> €</b>.</p>${obHtml}
+   <p>Potvrda se izdaje na zahtjev ${z('radnika','radnice')} radi ${hEsc(V('svrha')||'________')} i u druge svrhe se ne može koristiti.</p>${ipPotpis()}</div>
+   ${nedost?`<div class="nap noprint">Za ${nedost} mj. nema spremljenog obračuna – upišite neto plaću ručno u polja (npr. iz INFOS-a). Prosjek se sam preračuna.</div>`:''}`;
+  setTimeout(()=>ipPrZbroj(tid),50);
+  return {naslov:`Potvrda o plaći – ${dF(d)}`,html}; };
+
+IP_FN.hzzo=async V=>{ const d=ipTraziDj(V); const {god,mj}=V('pocm'); const p=new Date(god,mj-2,1); const M=ipMjeseciUnazad(p.getFullYear(),p.getMonth()+1,6);
+  const S=await ipSpremljeni(M[0].god,M[5].god,d.id); const nadji=m=>S.find(o=>o.godina===m.god&&o.mjesec===m.mj)?.rezultat;
+  const tid='ip-hz-'+Date.now();
+  const H=[['Mjesec'],['Sati rada i naknada','h'],['Bruto plaća','e']];
+  const T=M.map(m=>{ const x=nadji(m); return [`${MJ_HR[m.mj-1]} ${m.god}.`,x?ipSatiUk(x):'',x?x.brutoUk:'']; });
+  const rows=M.map((m,i)=>`<tr><td>${T[i][0]}</td><td class="r">${T[i][1]!==''?plSat(T[i][1]):''}</td><td class="r"><input class="ipv" value="${T[i][2]!==''?String((+T[i][2]).toFixed(2)).replace('.',','):''}" oninput="ipPrZbroj('${tid}')"></td></tr>`).join('');
+  const nedost=T.filter(t=>t[2]==='').length;
+  setTimeout(()=>ipPrZbroj(tid),50);
+  return {naslov:`Plaća za HZZO – ${dF(d)}`,aoa:ipAoa(H,T),html:`${ipZag('Podaci o plaći za utvrđivanje naknade',`6 mjeseci prije ${MJ_GEN_IP[mj-1]} ${god}.`)}
+   <div style="margin-bottom:8px"><b>${hEsc(dF(d))}</b> · OIB ${hEsc(d.oib||'')} · ${hEsc(jN(d.jid))} · zaposlen${ipZ(d,'','a')} od ${fmtDatHr(ipPoc(d))}</div>
+   <table id="${tid}" style="max-width:560px"><tr><th>Mjesec</th><th class="r">Sati</th><th class="r">Bruto plaća (€)</th></tr>${rows}
+   <tr class="uk"><td>Ukupno</td><td></td><td class="r" id="${tid}-uk"></td></tr><tr class="uk"><td>Prosjek mjesečno</td><td></td><td class="r" id="${tid}-pr"></td></tr></table>
+   <div class="nap">Pomoćni ispis za popunjavanje tiskanice HZZO (potvrda o plaći) kod bolovanja na teret HZZO, komplikacija u trudnoći ili rodiljnog dopusta. Naknada se računa iz plaće za 6 mjeseci prije mjeseca u kojem je nastao razlog. Provjerite iznose prije predaje.${nedost?` Za ${nedost} mj. nema spremljenog obračuna – upišite bruto ručno.`:''}</div>${ipPodn()}`}; };
+const MJ_GEN_IP=['siječnja','veljače','ožujka','travnja','svibnja','lipnja','srpnja','kolovoza','rujna','listopada','studenoga','prosinca'];
+
+// ══ KADROVSKA ══
+IP_FN.potzap=async V=>{ const d=ipTraziDj(V), k=ipK(d), z=(m,f)=>ipZ(d,m,f); const kraj=ipKraj(d);
+  const html=`<div class="pot">${ipZag('','')}${ipMjestoDatum(V('dat'),V('broj'))}<h1>POTVRDA O ZAPOSLENJU</h1>
+   <p>Kojom se potvrđuje da je <b>${hEsc(dF(d).toUpperCase())}</b>${k.datum_rodjenja?', rođen'+z('','a')+' '+fmtDatHr(k.datum_rodjenja):''}${k.mjesto_rodjenja?' u '+hEsc(k.mjesto_rodjenja):''}, OIB ${hEsc(d.oib||'________')}${k.prebivaliste?', s prebivalištem '+hEsc(k.prebivaliste):''},
+   ${kraj&&kraj<ipDanas()?`bio zaposlen${z('','a')} u društvu ${hEsc(ipT().naziv)} od ${fmtDatHr(ipPoc(d))} do ${fmtDatHr(kraj)}`:`zaposlen${z('','a')} u društvu ${hEsc(ipT().naziv)} od ${fmtDatHr(ipPoc(d))||'________'} ${ipUgovorTxt(d)}`}${V('posao')&&ipPosao(d)?`, na radnom mjestu <b>${hEsc(ipPosao(d))}</b>`:''}${k.radno_vrijeme&&k.radno_vrijeme!=='puno'?`, u ${k.radno_vrijeme}m radnom vremenu${k.tjedno_sati?' ('+k.tjedno_sati+' sati tjedno)':''}`:', u punom radnom vremenu'}.</p>
+   <p>Potvrda se izdaje na zahtjev ${z('radnika','radnice')} radi ${hEsc(V('svrha')||'________')} i u druge svrhe se ne može koristiti.</p>${ipPotpis()}</div>`;
+  return {naslov:`Potvrda o zaposlenju – ${dF(d)}`,html}; };
+
+IP_FN.svjed=async V=>{ const d=ipTraziDj(V), k=ipK(d), z=(m,f)=>ipZ(d,m,f); const kraj=ipKraj(d); const s=ipStaz(d);
+  const html=`<div class="pot">${ipZag('','')}${ipMjestoDatum(V('dat'),V('broj'))}<h1>SVJEDODŽBA O ZAPOSLENJU</h1>
+   <p><b>${hEsc(dF(d).toUpperCase())}</b>${k.datum_rodjenja?', rođen'+z('','a')+' '+fmtDatHr(k.datum_rodjenja):''}, OIB ${hEsc(d.oib||'________')}, ${kraj?'bio':'je'} ${kraj?'zaposlen'+z('','a'):'zaposlen'+z('','a')} u društvu ${hEsc(ipT().naziv)}, ${hEsc(ipT().adresa)},</p>
+   <table class="kv" style="max-width:560px;margin:10px 0 14px"><tr><td>od</td><td><b>${fmtDatHr(ipPoc(d))||'________'}</b></td></tr><tr><td>do</td><td><b>${kraj?fmtDatHr(kraj):'i dalje je zaposlen'+z('','a')}</b></td></tr>
+   <tr><td>trajanje radnog odnosa kod nas</td><td>${ipStT(s.u)}</td></tr><tr><td>vrsta poslova (radno mjesto)</td><td><b>${hEsc(ipPosao(d)||'________')}</b></td></tr>${k.zanimanje?`<tr><td>zanimanje</td><td>${hEsc(k.zanimanje)}</td></tr>`:''}</table>
+   <p>Svjedodžba se izdaje na zahtjev ${z('radnika','radnice')} sukladno Zakonu o radu.</p>${ipPotpis()}</div>
+   <div class="nap noprint">Po Zakonu o radu svjedodžba sadrži samo vrstu poslova i trajanje radnog odnosa – ne smije sadržavati ništa što bi radniku otežalo novo zaposlenje.</div>`;
+  return {naslov:`Svjedodžba o zaposlenju – ${dF(d)}`,html}; };
+
+IP_FN.staz=async V=>{ const d=ipTraziDj(V), k=ipK(d), z=(m,f)=>ipZ(d,m,f); const na=V('nadan')||ipDanas(); const s=ipStaz(d,na);
+  const html=`<div class="pot">${ipZag('','')}${ipMjestoDatum(V('dat'),V('broj'))}<h1>POTVRDA O RADNOM STAŽU</h1>
+   <p>Potvrđujemo da je <b>${hEsc(dF(d).toUpperCase())}</b>, OIB ${hEsc(d.oib||'________')}, zaposlen${z('','a')} u društvu ${hEsc(ipT().naziv)} od ${fmtDatHr(ipPoc(d))||'________'}${ipKraj(d)?' do '+fmtDatHr(ipKraj(d)):''}, te da na dan ${fmtDatHr(na)} ima:</p>
+   <table class="kv" style="max-width:520px;margin:10px 0 14px"><tr><td>radni staž kod nas</td><td><b>${ipStT(s.u)}</b></td></tr><tr><td>radni staž prije dolaska (prema podacima u evidenciji)</td><td>${ipStT(s.pr)}</td></tr><tr><td>ukupni radni staž</td><td><b>${ipStT(s.uk)}</b></td></tr></table>
+   <p>Potvrda se izdaje na zahtjev ${z('radnika','radnice')}. Mjerodavni podaci o mirovinskom stažu vode se kod Hrvatskog zavoda za mirovinsko osiguranje.</p>${ipPotpis()}</div>`;
+  return {naslov:`Potvrda o stažu – ${dF(d)}`,html}; };
+
+async function ipGoDani(god,ids){ // {djelatnik_id: [12 mjeseci dana GO]}
+  const {data,error}=await sbSve(()=>{ let q=SB.from('evidencija').select('id,djelatnik_id,mjesec,rows_data').eq('godina',god); if(ids&&ids.length<=50) q=q.in('djelatnik_id',ids); return q; });
+  if(error) throw error; const M={};
+  (data||[]).forEach(e=>{ const a=M[e.djelatnik_id]||(M[e.djelatnik_id]=Array(12).fill(0)); a[e.mjesec-1]+=(e.rows_data||[]).filter(r=>parseFloat(r.sati?.GO)>0).length; });
+  return M; }
+IP_FN.gopot=async V=>{ const d=ipTraziDj(V), god=V('god'), z=(m,f)=>ipZ(d,m,f); const M=(await ipGoDani(god,[d.id]))[d.id]||Array(12).fill(0); const isk=M.reduce((a,x)=>a+x,0); const pravo=+V('pravo')||0; const kraj=ipKraj(d);
+  const html=`<div class="pot">${ipZag('','')}${ipMjestoDatum(V('dat'),V('broj'))}<h1>POTVRDA O ISKORIŠTENOM GODIŠNJEM ODMORU</h1>
+   <p>Potvrđujemo da je <b>${hEsc(dF(d).toUpperCase())}</b>, OIB ${hEsc(d.oib||'________')}, ${kraj?'bio':'je'} zaposlen${z('','a')} u društvu ${hEsc(ipT().naziv)} od ${fmtDatHr(ipPoc(d))||'________'}${kraj?' do '+fmtDatHr(kraj):''}, te da je u ${god}. godini iskoristio${z('','la')} <b>${isk} ${isk===1?'dan':'dana'}</b> godišnjeg odmora${pravo?` od ukupno ${pravo} dana na koje je imao${z('','la')} pravo kod nas (neiskorišteno: ${Math.max(0,pravo-isk)} dana)`:''}.</p>
+   <table style="max-width:560px"><tr>${MJ_HR.map(m=>`<th class="r">${m.slice(0,3)}</th>`).join('')}<th class="r">Ukupno</th></tr><tr>${M.map(x=>`<td class="r">${x||''}</td>`).join('')}<td class="r"><b>${isk}</b></td></tr></table>
+   <p>Potvrda se izdaje ${z('radniku','radnici')} pri prestanku ugovora o radu, radi ostvarivanja prava na godišnji odmor kod novog poslodavca.</p>${ipPotpis()}</div>
+   <div class="nap noprint">Iskorišteni dani su brojani iz evidencije radnog vremena (dani s upisanim GO).</div>`;
+  return {naslov:`Potvrda o GO – ${dF(d)}`,html}; };
+
+IP_FN.godluka=async V=>{ const god=V('god'), jid=V('jed'), djId=V('djSvi'); const D=djId?[DB.djelatnici.find(x=>x.id===djId)]:ipDjel(jid,false).filter(d=>ipZaposlenNa(d,ipDanas()));
+  if(!D.length) throw new Error('Nema radnika.'); const pravo=V('pravo'); const dijelovi=[[V('od1'),V('do1')],[V('od2'),V('do2')]].filter(x=>x[0]&&x[1]);
+  const html=D.map(d=>{ const z=(m,f)=>ipZ(d,m,f), dn=dijelovi.map(([a,b])=>ipRadniDani(a,b)), isk=dn.reduce((a,x)=>a+x,0);
+    const dio=dijelovi.length?dijelovi.map(([a,b],i)=>`<tr><td>${i+1}. dio</td><td>od <b>${fmtDatHr(a)}</b> do <b>${fmtDatHr(b)}</b></td><td class="r">${dn[i]} radnih dana</td></tr>`).join('')
+      :`<tr><td>1. dio</td><td>od ____________ do ____________</td><td class="r">____ radnih dana</td></tr><tr><td>2. dio</td><td>od ____________ do ____________</td><td class="r">____ radnih dana</td></tr>`;
+    return `<div class="str"><div class="pot">${ipZag('','')}${ipMjestoDatum(V('dat'),V('broj'))}<h1 style="margin-bottom:6px">OBAVIJEST O KORIŠTENJU GODIŠNJEG ODMORA</h1><div style="text-align:center;margin-bottom:18px">za ${god}. godinu</div>
+     <p>${z('Radnik','Radnica')}: <b>${hEsc(dF(d))}</b>${d.oib?', OIB '+hEsc(d.oib):''}${ipPosao(d)?', '+hEsc(ipPosao(d)):''}, ${hEsc(jN(d.jid))}</p>
+     <p>${z('Radnik','Radnica')} ima pravo na godišnji odmor za ${god}. godinu u trajanju od <b>${pravo||'____'}</b> radnih dana.</p>
+     <p>Godišnji odmor koristit će:</p><table style="max-width:560px">${dio}</table>
+     ${dijelovi.length&&pravo&&isk<+pravo?`<p>Preostalih ${+pravo-isk} dana godišnjeg odmora ${z('radnik','radnica')} će koristiti prema dogovoru s neposrednim rukovoditeljem, a dio koji se prenosi u sljedeću godinu najkasnije do 30. lipnja ${god+1}.</p>`:''}
+     <p>Za vrijeme korištenja godišnjeg odmora ${z('radniku','radnici')} pripada naknada plaće.</p>${ipPotpis(`Primio${z('','la')}:<br><br>_________________________<br><span class="mal">potpis ${z('radnika','radnice')} i datum</span>`)}</div></div>`; }).join('');
+  return {naslov:`Obavijest o GO ${god}`,html:(D.length>1?`<div class="nap noprint">${D.length} obavijesti – svaka na svojoj stranici.</div>`:'')+html+`<div class="nap noprint">Po Zakonu o radu radnika treba obavijestiti o trajanju i razdoblju korištenja godišnjeg odmora najmanje 15 dana prije početka korištenja. Radni dani se broje bez subota, nedjelja i blagdana.</div>`}; };
+
+IP_FN.maticni=async V=>{ const djId=V('djSvi'), jid=V('jed'); const ids=djId?[djId]:ipDjel(jid,false).map(d=>d.id);
+  if(!ids.length) throw new Error('Nema radnika.'); if(ids.length>30&&!confirm(`Ispisati ${ids.length} listova?`)) return null; mkIspisi(ids); return null; };
+
+IP_FN.popis=async V=>{ const jid=V('jed'), na=V('nadan')||ipDanas(); const D=ipDjel(jid,true).filter(d=>ipZaposlenNa(d,na));
+  const H=[['Rb','n'],['Šifra'],['Prezime i ime'],['OIB'],['Datum rođenja','d'],['Spol'],['Str. sprema'],['Radno mjesto'],['Ugovor'],['Zaposlen od','d'],['Jedinica']];
+  const T=D.map((d,i)=>{ const k=ipK(d); return [i+1,d.sifra,dF(d),d.oib,k.datum_rodjenja||'',k.spol||'',k.strucna_sprema||'',ipPosao(d),k.ugovor==='određeno'?'određeno'+(k.odredeno_do?' do '+fmtDatHr(k.odredeno_do):''):'neodređeno',ipPoc(d)||'',jN(d.jid)]; });
+  return {naslov:`Popis zaposlenih ${na}`,html:ipZag('Popis zaposlenih',`na dan ${fmtDatHr(na)} · ${hEsc(ipJedTxt(jid))} · ukupno ${D.length}`)+ipTab(H,T)+ipPodn(),aoa:ipAoa(H,T)}; };
+
+IP_FN.struktura=async V=>{ const jid=V('jed'), na=V('nadan')||ipDanas(); const D=ipDjel(jid,true).filter(d=>ipZaposlenNa(d,na)); const N=D.length;
+  const grupa=(naslov,fn,red)=>{ const m={}; D.forEach(d=>{ const k=fn(d)??'nije upisano'; const x=m[k]||(m[k]={M:0,Z:0,n:0}); x.n++; if(ipK(d).spol==='Ž') x.Z++; else x.M++; });
+    const ks=red?red.filter(k=>m[k]).concat(Object.keys(m).filter(k=>!red.includes(k))):Object.keys(m).sort((a,b)=>m[b].n-m[a].n);
+    return {naslov,T:ks.map(k=>[k,m[k].M,m[k].Z,m[k].n,ipR2(m[k].n/N*100)])}; };
+  const dobG=x=>x==null?null:x<25?'do 24':x<35?'25–34':x<45?'35–44':x<55?'45–54':x<65?'55–64':'65 i više';
+  const stG=s=>!s?null:s.g<1?'manje od 1 god.':s.g<5?'1–4 god.':s.g<10?'5–9 god.':s.g<20?'10–19 god.':s.g<30?'20–29 god.':'30 i više god.';
+  const G=[grupa('Spol',d=>({M:'muški','Ž':'ženski'})[ipK(d).spol]||null,['muški','ženski']),
+    grupa('Dob',d=>dobG(ipDob(ipK(d),na)),['do 24','25–34','35–44','45–54','55–64','65 i više']),
+    grupa('Stručna sprema',d=>ipK(d).strucna_sprema||null,['NKV','PKV','KV','VKV','NSS','SSS','VŠS','VSS']),
+    grupa('Vrsta ugovora',d=>ipK(d).ugovor||'neodređeno',['neodređeno','određeno']),
+    grupa('Radno vrijeme',d=>ipK(d).radno_vrijeme||'puno',['puno','nepuno','skraćeno']),
+    grupa('Staž kod nas',d=>stG(ipStaz(d,na).u),['manje od 1 god.','1–4 god.','5–9 god.','10–19 god.','20–29 god.','30 i više god.']),
+    ...(jid?[]:[grupa('Jedinica',d=>jN(d.jid))])];
+  const H=[['Skupina'],['Muški','n'],['Ženski','n'],['Ukupno','n'],['%','h']];
+  const dobi=D.map(d=>ipDob(ipK(d),na)).filter(x=>x!=null); const prDob=dobi.length?ipR2(dobi.reduce((a,x)=>a+x,0)/dobi.length):0;
+  let html=ipZag('Struktura zaposlenih',`na dan ${fmtDatHr(na)} · ${hEsc(ipJedTxt(jid))}`)+`<div style="margin-bottom:6px">Ukupno zaposlenih: <b>${N}</b> · prosječna dob: <b>${plSat(prDob)}</b> god.</div>`;
+  const aoa=[]; G.forEach(g=>{ html+=`<h3>${g.naslov}</h3>`+ipTab(H,g.T,['Ukupno',ipSum(g.T,t=>t[1]),ipSum(g.T,t=>t[2]),N,100]); aoa.push([g.naslov],...ipAoa(H,g.T),[]); });
+  return {naslov:`Struktura zaposlenih ${na}`,html:html+ipPodn(),aoa}; };
+
+IP_FN.golista=async V=>{ const god=V('god'), jid=V('jed'); const D=ipDjel(jid,true).filter(d=>ipZaposlenNa(d,`${god}-12-31`)||ipZaposlenNa(d,`${god}-01-01`)||(ipKraj(d)||'').startsWith(String(god)));
+  const M=await ipGoDani(god,D.map(d=>d.id));
+  const H=[['Šifra'],['Djelatnik'],['Jedinica'],...MJ_HR.map(m=>[m.slice(0,3),'n']),['Ukupno dana','n']];
+  const T=D.map(d=>{ const a=M[d.id]||Array(12).fill(0); return [d.sifra,dF(d),jN(d.jid),...a.map(x=>x||''),a.reduce((s,x)=>s+x,0)]; });
+  const uk=['','UKUPNO','',...MJ_HR.map((_,i)=>D.reduce((s,d)=>s+((M[d.id]||[])[i]||0),0)),D.reduce((s,d)=>s+(M[d.id]||[]).reduce((a,x)=>a+x,0),0)];
+  return {naslov:`Godišnji odmor ${god}`,html:ipZag('Korištenje godišnjeg odmora',`${god}. · ${hEsc(ipJedTxt(jid))}`)+ipTab(H,T,uk)+'<div class="mal">Broj dana s upisanim GO u evidenciji radnog vremena.</div>'+ipPodn(),aoa:ipAoa(H,T,uk)}; };
+
+IP_FN.jubilej=async V=>{ const god=V('god'), jid=V('jed'), osn=V('osn'); const G=String(V('god_j')||'').split(/[,; ]+/).map(Number).filter(x=>x>0);
+  const kraj=`${god}-12-31`, D=ipDjel(jid,false).filter(d=>ipZaposlenNa(d,`${god}-01-01`)||ipZaposlenNa(d,kraj)); const T=[];
+  D.forEach(d=>{ const p=ipPoc(d); if(!p) return; const k=ipK(d);
+    // datum navršenja: početak u tvrtki pomaknut unatrag za prethodni staž (kod ukupnog)
+    let poc=new Date(p+'T12:00:00'); if(osn==='uk'){ poc.setFullYear(poc.getFullYear()-(+k.staz_prije_god||0)); poc.setMonth(poc.getMonth()-(+k.staz_prije_mj||0)); poc.setDate(poc.getDate()-(+k.staz_prije_dan||0)); }
+    const g=god-poc.getFullYear(); if(!G.includes(g)) return; const dn=new Date(god,poc.getMonth(),poc.getDate());
+    T.push([d.sifra,dF(d),jN(d.jid),p,g,dn.getFullYear()+'-'+String(dn.getMonth()+1).padStart(2,'0')+'-'+String(dn.getDate()).padStart(2,'0')]); });
+  T.sort((a,b)=>a[5].localeCompare(b[5]));
+  const H=[['Šifra'],['Djelatnik'],['Jedinica'],['Zaposlen od','d'],['Navršava godina','n'],['Datum navršenja','d']];
+  const sk={}; T.forEach(t=>sk[t[4]]=(sk[t[4]]||0)+1);
+  return {naslov:`Jubilarne nagrade ${god}`,html:ipZag('Jubilarne nagrade',`${god}. · staž ${osn==='uk'?'ukupni':'kod nas'} · ${hEsc(ipJedTxt(jid))}`)+`<div style="margin-bottom:6px">${Object.keys(sk).sort((a,b)=>a-b).map(g=>`${g} god.: <b>${sk[g]}</b>`).join(' · ')||'Nema radnika s jubilejem.'}</div>`+ipTab(H,T)+'<div class="mal">Visina nagrade i način računanja staža prema kolektivnom ugovoru / pravilniku o radu.</div>'+ipPodn(),aoa:ipAoa(H,T)}; };
+
+IP_FN.mirovina=async V=>{ const god=V('god'), jid=V('jed'), dob=+V('dob')||65; const kraj=`${god}-12-31`; const T=[];
+  ipDjel(jid,false).filter(d=>ipZaposlenNa(d,ipDanas())).forEach(d=>{ const k=ipK(d); if(!k.datum_rodjenja) return; const x=ipDob(k,kraj); if(x==null||x<dob) return;
+    const r=new Date(k.datum_rodjenja+'T12:00:00'); const dn=`${r.getFullYear()+dob}-${String(r.getMonth()+1).padStart(2,'0')}-${String(r.getDate()).padStart(2,'0')}`; const s=ipStaz(d,dn);
+    T.push([d.sifra,dF(d),jN(d.jid),k.datum_rodjenja,dn,ipDob(k),ipStT(s.uk),s.uk&&s.uk.g>=15?'DA':'NE']); });
+  T.sort((a,b)=>a[4].localeCompare(b[4]));
+  const H=[['Šifra'],['Djelatnik'],['Jedinica'],['Datum rođenja','d'],[`Navršava ${dob} god.`,'d'],['Dob danas','n'],['Ukupni staž tada'],['15+ god. staža']];
+  return {naslov:`Odlazak u mirovinu do ${god}`,html:ipZag('Radnici koji navršavaju dob za mirovinu',`do 31.12.${god}. · ${dob} god. · ${hEsc(ipJedTxt(jid))}`)+ipTab(H,T)+'<div class="mal">Prema Zakonu o radu ugovor prestaje kad radnik navrši 65 godina života i 15 godina mirovinskog staža, ako se poslodavac i radnik drukčije ne dogovore. Staž je procjena iz evidencije – mjerodavan je HZMO.</div>'+ipPodn(),aoa:ipAoa(H,T)}; };
+
+IP_FN.fluk=async V=>{ const jid=V('jed'), od=V('od')||'1900-01-01', doo=V('do')||ipDanas(); const D=ipDjel(jid,true);
+  const P=D.filter(d=>{ const p=ipPoc(d); return p&&p>=od&&p<=doo; }).sort((a,b)=>ipPoc(a).localeCompare(ipPoc(b)));
+  const O=D.filter(d=>{ const k=ipKraj(d); return k&&k>=od&&k<=doo; }).sort((a,b)=>ipKraj(a).localeCompare(ipKraj(b)));
+  const H1=[['Datum','d'],['Šifra'],['Djelatnik'],['Radno mjesto'],['Ugovor'],['Jedinica']], H2=[['Datum','d'],['Šifra'],['Djelatnik'],['Radno mjesto'],['Razlog prestanka'],['Staž kod nas'],['Jedinica']];
+  const T1=P.map(d=>[ipPoc(d),d.sifra,dF(d),ipPosao(d),ipK(d).ugovor||'neodređeno',jN(d.jid)]), T2=O.map(d=>[ipKraj(d),d.sifra,dF(d),ipPosao(d),ipK(d).razlog_prestanka||'',ipStT(ipStaz(d,ipKraj(d)).u),jN(d.jid)]);
+  const n0=ipDjel(jid,true).filter(d=>ipZaposlenNa(d,od)).length, n1=ipDjel(jid,true).filter(d=>ipZaposlenNa(d,doo)).length;
+  return {naslov:`Prijemi i odlasci`,html:ipZag('Prijemi i odlasci radnika',`${fmtDatHr(od)} – ${fmtDatHr(doo)} · ${hEsc(ipJedTxt(jid))}`)+`<div style="margin-bottom:6px">Zaposlenih na početku: <b>${n0}</b> · primljeno: <b>${P.length}</b> · otišlo: <b>${O.length}</b> · zaposlenih na kraju: <b>${n1}</b></div>`+
+    `<h3>Prijemi (${P.length})</h3>`+ipTab(H1,T1)+`<h3>Odlasci (${O.length})</h3>`+ipTab(H2,T2)+ipPodn(),aoa:[['Prijemi'],...ipAoa(H1,T1),[],['Odlasci'],...ipAoa(H2,T2)]}; };
+
+IP_FN.odredeno=async V=>{ const jid=V('jed'), na=V('nadan')||ipDanas(); const T=[]; const dana=x=>Math.round((new Date(x+'T12:00:00')-new Date(na+'T12:00:00'))/864e5);
+  ipDjel(jid,false).filter(d=>ipZaposlenNa(d,na)).forEach(d=>{ const k=ipK(d);
+    if(k.ugovor==='određeno') T.push([k.odredeno_do||'',d.sifra,dF(d),jN(d.jid),'Ugovor na određeno',k.odredeno_od||ipPoc(d)||'',k.odredeno_do?dana(k.odredeno_do):'']);
+    if(k.probni_do&&k.probni_do>=na) T.push([k.probni_do,d.sifra,dF(d),jN(d.jid),'Probni rad',k.probni_od||'',dana(k.probni_do)]); });
+  T.sort((a,b)=>(a[0]||'9').localeCompare(b[0]||'9'));
+  const H=[['Ističe','d'],['Šifra'],['Djelatnik'],['Jedinica'],['Što'],['Od','d'],['Za dana','n']];
+  return {naslov:`Ugovori na određeno ${na}`,html:ipZag('Ugovori na određeno i probni rad',`od ${fmtDatHr(na)} · ${hEsc(ipJedTxt(jid))} · ${T.length}`)+ipTab(H,T)+'<div class="mal">Negativan broj dana znači da je rok već prošao – provjerite je li ugovor produljen ili pretvoren u neodređeno.</div>'+ipPodn(),aoa:ipAoa(H,T)}; };
+
+IP_FN.stranci=async V=>{ const jid=V('jed'); const T=[];
+  ipDjel(jid,false).forEach(d=>{ const k=ipK(d); const dr=(k.drzavljanstvo||'').trim(); if(!dr&&!k.dozvola_boravak) return; if(/^(hrv|rh|republika hrv)/i.test(dr)&&!k.dozvola_boravak) return;
+    T.push([d.sifra,dF(d),jN(d.jid),dr,k.drzava_rodjenja||'',k.dozvola_boravak||'',k.dozvola_do||'']); });
+  T.sort((a,b)=>(a[6]||'9').localeCompare(b[6]||'9'));
+  const H=[['Šifra'],['Djelatnik'],['Jedinica'],['Državljanstvo'],['Država rođenja'],['Dozvola / potvrda'],['Vrijedi do','d']];
+  return {naslov:'Strani radnici',html:ipZag('Strani radnici i dozvole za boravak i rad',hEsc(ipJedTxt(jid)))+(T.length?ipTab(H,T):'<p>Nema radnika s drugim državljanstvom ili upisanom dozvolom.</p>')+ipPodn(),aoa:ipAoa(H,T)}; };
 
 </script>
 </body>
