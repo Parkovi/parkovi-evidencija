@@ -391,6 +391,53 @@ select{cursor:pointer}
 .dkal{display:flex;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--border);cursor:pointer}.dkal:last-child{border-bottom:0}.dkal:hover{background:var(--bg3)}
 .dkd{width:44px;height:44px;border-radius:8px;background:var(--blue-lt);color:var(--blue-dk);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0}.dkd b{font-size:16px;line-height:1}.dkd span{font-size:10px;text-transform:uppercase}.dkd.h{background:#fdecea;color:#c0392b;font-size:20px}
 .dob{font-size:12.5px;padding:6px 2px;border-bottom:1px solid var(--border);cursor:pointer;line-height:1.4}.dob:last-child{border-bottom:0}.dob:hover{background:var(--bg3)}
+/* ── Mobilni prikaz (mobitel, uski ekran) ── */
+#mob-menu,#sb-ov{display:none}
+@media (max-width:820px){
+  .tb{padding:0 .5rem!important;gap:6px}
+  .tbb{gap:8px!important;min-width:0}
+  .tbb>div:last-child{display:none}
+  .tbu>div:last-child{display:none}
+  .tbr{gap:4px!important}
+  .btb{padding:7px 9px!important;font-size:0!important;margin-right:0!important}
+  .btb i{font-size:19px!important}
+  #por-bdg{font-size:11px!important}
+  #mob-menu{display:flex!important}
+  .sb{position:fixed!important;top:50px;left:0;bottom:0;width:280px!important;max-width:86vw;z-index:260;transform:translateX(-105%);transition:transform .2s;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+  body.sb-open .sb{transform:none}
+  body.sb-open #sb-ov{display:block;position:fixed;inset:50px 0 0 0;background:rgba(0,0,0,.35);z-index:255}
+  .ni{padding:11px 1rem!important;font-size:14.5px!important}
+  .mn{padding:.7rem!important}
+  .ph{flex-direction:column;align-items:stretch!important;gap:.6rem!important}
+  .ph>div{flex-wrap:wrap}
+  .card{padding:.8rem!important}
+  .mn table{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+  .mn table td:first-child,.mn table th:first-child{position:sticky;left:0;background:var(--bg2);z-index:1}
+  .mn [style*="grid-template-columns"]{grid-template-columns:1fr!important}
+  input,select,textarea{font-size:16px!important}
+  .btn{min-height:36px}
+  .mo{padding:.3rem!important;align-items:flex-start!important}
+  .md{padding:1rem!important;width:100%!important;max-height:96vh!important}
+  /* unos sati: dan po dan */
+  #mob-dan-nav{display:flex;gap:6px;align-items:center;margin:.4rem 0 .7rem;flex-wrap:wrap}
+  #mob-dan-nav select{flex:1;min-width:150px}
+  #mob-dan-nav .btn{min-width:44px;justify-content:center}
+  .mn table.mtb.mob-dan{display:block;overflow:visible;min-width:0!important;width:100%!important}
+  .mwp:has(table.mob-dan){overflow:visible}
+  table.mob-dan tr.mob-akt{width:auto!important}
+  table.mob-dan thead{display:none}
+  table.mob-dan tbody{display:block}
+  table.mob-dan tr{display:none}
+  table.mob-dan tr.mob-akt{display:block;border:1px solid var(--border);border-radius:10px;padding:.6rem .7rem;background:var(--bg2)}
+  table.mob-dan td{display:flex!important;justify-content:space-between;align-items:center;gap:10px;padding:5px 0!important;border:none!important;position:static!important;background:none!important}
+  table.mob-dan td::before{content:attr(data-l);font-size:13.5px;color:var(--text2);text-align:left}
+  table.mob-dan td.sc{font-size:16px;font-weight:700;border-bottom:1px solid var(--border)!important;margin-bottom:4px}
+  table.mob-dan td.sc::before{content:''}
+  table.mob-dan td input{width:120px!important;flex:0 0 120px;text-align:right;border:1px solid var(--border2,#c9c3b8)!important;border-radius:8px!important;padding:6px 8px!important;background:var(--bg,#fff)!important;height:40px}
+  table.mob-dan td.sc{justify-content:flex-start}
+  table.mob-dan:not(.mob-sve) td.mob-ost{display:none!important}
+  .mob-sve-btn{width:100%;margin-top:6px;justify-content:center}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -415,6 +462,7 @@ select{cursor:pointer}
 <div id="app">
   <div class="tb">
     <div class="tbb">
+      <button class="btb" id="mob-menu" onclick="document.body.classList.toggle('sb-open')" title="Izbornik"><i class="ti ti-menu-2"></i></button>
       <div class="tbi"><svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"> <rect width="100" height="100" rx="22" fill="#f3e6d4"/> <path d="M30 100 C30 84 38 76 50 76 C62 76 70 84 70 100 Z" fill="#ffffff"/> <path d="M33 42 C26 32 20 18 19 7 C30 12 41 20 47 30 Z" fill="#7a4a26"/> <path d="M67 42 C74 32 80 18 81 7 C70 12 59 20 53 30 Z" fill="#7a4a26"/> <path d="M33 38 C28 30 25 21 24 14 C31 18 38 24 43 31 Z" fill="#4e2e18"/> <path d="M67 38 C72 30 75 21 76 14 C69 18 62 24 57 31 Z" fill="#4e2e18"/> <path d="M28 44 C27 31 38 24 50 24 C62 24 73 31 72 44 C71 56 64 64 61 72 C58 80 55 86 50 86 C45 86 42 80 39 72 C36 64 29 56 28 44 Z" fill="#a8683a"/> <path d="M48.6 31 C49.4 29.5 50.6 29.5 51.4 31 L52.2 45 C51.5 47 48.5 47 47.8 45 Z" fill="#ffffff"/> <path d="M39 68 C39 61 44 58 50 58 C56 58 61 61 61 68 C62 76 57 86 50 86 C43 86 38 76 38 66 Z" fill="#ffffff"/> <circle cx="38.5" cy="49" r="4.6" fill="#1f130b"/> <circle cx="61.5" cy="49" r="4.6" fill="#1f130b"/> <circle cx="40" cy="47.5" r="1.4" fill="#ffffff"/> <circle cx="63" cy="47.5" r="1.4" fill="#ffffff"/> <path d="M43.5 70 C43.5 66.5 56.5 66.5 56.5 70 C56.5 74 53 76.5 50 76.5 C47 76.5 43.5 74 43.5 70 Z" fill="#1a1a1a"/> <ellipse cx="47.6" cy="69.3" rx="1.8" ry="1" fill="#555"/> <path d="M50 76.5 L50 79.5 M46 81 C48 82 52 82 54 81" stroke="#1a1a1a" stroke-width="1.4" fill="none" stroke-linecap="round"/> </svg></div>
       <div><div style="font-size:13px;font-weight:700">Parkovi i nasadi d.o.o.</div><div style="font-size:10px;opacity:.6;margin-top:1px">Evidencija radnog vremena 2026.</div></div>
     </div>
@@ -437,6 +485,7 @@ select{cursor:pointer}
     </div>
     <span class="sb-mode-badge sb-mode-local" id="sb-mode-badge">● Lokalno</span>
   </div>
+  <div id="sb-ov" onclick="document.body.classList.remove('sb-open')"></div>
   <div class="ab">
     <div class="sb">
       <div class="sg" id="sg-evidencija">
@@ -10367,7 +10416,7 @@ function ipRender(sk){
     <div><div class="card" style="padding:1rem;margin-bottom:12px" id="ip-${sk}-par"></div><div id="ip-${sk}-out"></div></div></div>`;
   ipParametri(sk);
 }
-function ipOdaberi(sk,id){ window._ipSel[sk]=id; ipRender(sk); }
+function ipOdaberi(sk,id){ window._ipSel[sk]=id; ipRender(sk); if(typeof mobJe==='function'&&mobJe()) document.getElementById(`ip-${sk}-par`)?.scrollIntoView({behavior:'smooth',block:'start'}); }
 function ipParametri(sk){
   const x=ipNadji(sk,window._ipSel[sk]); const el=document.getElementById(`ip-${sk}-par`); if(!x||!el) return;
   const t=new Date(), pm=new Date(t.getFullYear(),t.getMonth()-1,1);
@@ -10726,6 +10775,47 @@ IP_FN.stranci=async V=>{ const jid=V('jed'); const T=[];
   T.sort((a,b)=>(a[6]||'9').localeCompare(b[6]||'9'));
   const H=[['Šifra'],['Djelatnik'],['Jedinica'],['Državljanstvo'],['Država rođenja'],['Dozvola / potvrda'],['Vrijedi do','d']];
   return {naslov:'Strani radnici',html:ipZag('Strani radnici i dozvole za boravak i rad',hEsc(ipJedTxt(jid)))+(T.length?ipTab(H,T):'<p>Nema radnika s drugim državljanstvom ili upisanom dozvolom.</p>')+ipPodn(),aoa:ipAoa(H,T)}; };
+
+// ══ MOBILNI PRIKAZ ══
+function mobJe(){ return window.matchMedia('(max-width:820px)').matches; }
+document.addEventListener('click',e=>{ if(e.target.closest('.sb .ni')) document.body.classList.remove('sb-open'); });
+// Unos sati na mobitelu: jedan dan kao kartica, strelicama na sljedeći/prethodni dan
+function mobUnos(){
+  const w=document.getElementById('uw'); const t=w&&w.querySelector('table.mtb'); const stari=document.getElementById('mob-dan-nav');
+  if(!t){ if(stari) stari.remove(); return; }
+  if(!mobJe()||window._mobCijeli){ t.classList.remove('mob-dan'); if(stari&&!mobJe()){ stari.remove(); document.getElementById('mob-sve-btn')?.remove(); } if(mobJe()) mobUnosNav(t); return; }
+  const H=[...t.querySelectorAll('thead th')].map(x=>x.title&&x.title!==x.textContent.trim()?`${x.title} (${x.textContent.trim()})`:x.textContent.trim());
+  t.querySelectorAll('tbody tr').forEach(tr=>{ let i=0; [...tr.children].forEach(td=>{ td.dataset.l=H[i]||''; i+=td.colSpan||1; }); });
+  // glavne vrste uvijek, ostale samo ako imaju upisane sate (ili na „Sve vrste”)
+  const GL=['RAD','NOC','PREK','NEDB','GO','BO'];
+  t.querySelectorAll('tr[data-dan]').forEach(tr=>[...tr.children].forEach((td,i)=>{ if(i<3) return; const inp=td.querySelector('input[id^="s"]'); const c=inp?inp.id.split('_').slice(1).join('_'):'';
+    td.classList.toggle('mob-ost',!GL.includes(c)&&!(inp&&inp.value)); }));
+  t.classList.add('mob-dan'); mobUnosNav(t);
+}
+function mobUnosNav(t){
+  const R=[...t.querySelectorAll('tr[data-dan]')]; if(!R.length) return;
+  const god=+document.getElementById('ug')?.value, mj=+document.getElementById('um')?.value, sad=new Date();
+  let d=window._mobDan; if(!d||d>R.length) d=(sad.getFullYear()===god&&sad.getMonth()+1===mj)?sad.getDate():1;
+  window._mobDan=d;
+  let nav=document.getElementById('mob-dan-nav');
+  if(!nav){ nav=document.createElement('div'); nav.id='mob-dan-nav'; t.parentNode.insertBefore(nav,t); }
+  const cij=!!window._mobCijeli;
+  nav.innerHTML=cij?`<button class="btn bs" onclick="window._mobCijeli=false;mobUnos()"><i class="ti ti-calendar-event"></i> Unos dan po dan</button>`:
+    `<button class="btn bs" onclick="mobDan(-1)">‹</button><select onchange="window._mobDan=+this.value;mobDanPrikazi()">${R.map(r=>`<option value="${r.dataset.dan}"${+r.dataset.dan===d?' selected':''}>${r.querySelector('td.sc')?.textContent.trim()}</option>`).join('')}</select><button class="btn bs" onclick="mobDan(1)">›</button><button class="btn bs" onclick="window._mobCijeli=true;mobUnos()" title="Cijeli mjesec u tablici"><i class="ti ti-table"></i></button>`;
+  let sb=document.getElementById('mob-sve-btn');
+  if(!cij){ if(!sb){ sb=document.createElement('button'); sb.id='mob-sve-btn'; sb.className='btn bs mob-sve-btn'; t.parentNode.insertBefore(sb,t.nextSibling);
+      sb.onclick=()=>{ t.classList.toggle('mob-sve'); sb.innerHTML=t.classList.contains('mob-sve')?'Prikaži samo glavne vrste':'Prikaži sve vrste rada i odsutnosti'; }; }
+    sb.innerHTML=t.classList.contains('mob-sve')?'Prikaži samo glavne vrste':'Prikaži sve vrste rada i odsutnosti'; }
+  else if(sb) sb.remove();
+  mobDanPrikazi();
+}
+function mobDanPrikazi(){ const t=document.querySelector('#uw table.mtb'); if(!t) return; const d=window._mobDan;
+  t.querySelectorAll('tr[data-dan]').forEach(r=>r.classList.toggle('mob-akt',+r.dataset.dan===d));
+  const s=document.querySelector('#mob-dan-nav select'); if(s) s.value=String(d); }
+function mobDan(k){ const t=document.querySelector('#uw table.mtb'); if(!t) return; const n=t.querySelectorAll('tr[data-dan]').length;
+  window._mobDan=Math.min(n,Math.max(1,(window._mobDan||1)+k)); mobDanPrikazi(); }
+if(typeof loadUF==='function'){ const _loadUF=loadUF; loadUF=function(){ const r=_loadUF.apply(this,arguments); try{ mobUnos(); }catch(e){ console.error(e); } return r; }; }
+{ let tm; window.addEventListener('resize',()=>{ clearTimeout(tm); tm=setTimeout(()=>{ try{ mobUnos(); }catch(e){} },250); }); }
 
 </script>
 </body>
