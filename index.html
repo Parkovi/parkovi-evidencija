@@ -5192,7 +5192,8 @@ async function rDash(){
   // ── stanje unosa po jedinicama ──
   const jedL=DB.jedinice.filter(j=>sveJ?true:mojeJ.includes(j.id));
   const stanje=(g,m,EV)=>jedL.map(j=>{
-    const dj=DB.djelatnici.filter(d=>gAJ(d.id,g,m)===j.id); if(!dj.length) return null;
+    const zapU=d=>{ const p=(d.dat||'').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); if(p&&new Date(+p[3],+p[2]-1,+p[1])>new Date(g,m,0)) return false; if(d.odlazak&&d.odlazak<`${g}-${String(m).padStart(2,'0')}-01`) return false; return true; }; // samo zaposleni u tom mjesecu
+    const dj=DB.djelatnici.filter(d=>gAJ(d.id,g,m)===j.id&&zapU(d)); if(!dj.length) return null;
     const un=dj.filter(d=>parseFloat(EV[d.id]?.sums?.ukupno)>0);
     const zad=Math.max(0,...un.map(d=>Math.max(0,...(EV[d.id].rows_data||[]).filter(r=>Object.values(r.sati||{}).some(v=>parseFloat(v))).map(r=>+r.dan))));
     const pr=D.preuz.find(p=>p.jedinica_id===j.id&&p.godina===g&&p.mjesec===m);
